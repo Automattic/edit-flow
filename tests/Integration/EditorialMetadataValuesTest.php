@@ -45,6 +45,15 @@ class EditorialMetadataValuesTest extends TestCase {
 	 */
 	private $post_id;
 
+	public static function wpSetUpBeforeClass(): void {
+		global $edit_flow;
+
+		// The first REST request in a run caches the post statuses registered at the time, so
+		// seed the default custom statuses rather than leave later classes without them.
+		$edit_flow->custom_status->install();
+		$edit_flow->custom_status->init();
+	}
+
 	protected function setUp(): void {
 		parent::setUp();
 
