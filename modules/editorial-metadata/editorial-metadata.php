@@ -506,8 +506,7 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 					} else {
 						$description_span = '';
 					}
-					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- This is for the escaping of type.
-					echo "<div class='" . esc_attr( self::metadata_taxonomy ) . ' ' . esc_attr( self::metadata_taxonomy ) . "_$type'>";
+					echo "<div class='" . esc_attr( self::metadata_taxonomy ) . ' ' . esc_attr( self::metadata_taxonomy . '_' . $type ) . "'>";
 					switch ( $type ) {
 						case 'date':
 							$date_value   = '';
@@ -748,30 +747,30 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				'hide_empty' => false,
 			));
 
-			$ordered_terms = array();
-			$hold_to_end   = array();
+			$supported_types = $this->get_supported_metadata_types();
+			$ordered_terms   = array();
+			$hold_to_end     = array();
 			// Order the terms.
 			foreach ( $terms as $key => $term ) {
 
-				// Unencode and set all of our pseudo term meta because we need the position and viewable if they exist.
-				// First do an array_merge() on the term object to make sure the keys exist, then array_merge()
-				// any values that may already exist.
-				$unencoded_description = $this->get_unencoded_description( $term->description );
-				$defaults              = array(
-					'description' => '',
-					'viewable'    => false,
-					'position'    => false,
-				);
-				$term                  = array_merge( $defaults, (array) $term );
-				if ( is_array( $unencoded_description ) ) {
-					$term = array_merge( $term, $unencoded_description );
+				// Unencode our pseudo term meta. A field without a supported type can't be displayed or saved.
+				$pseudo_meta = $this->get_unencoded_description( $term->description );
+				$type        = is_array( $pseudo_meta ) && isset( $pseudo_meta['type'] ) ? $pseudo_meta['type'] : null;
+				if ( ! is_string( $type ) || ! isset( $supported_types[ $type ] ) ) {
+					continue;
 				}
-				$term = (object) $term;
+
 				// We used to store the description field in a funny way.
-				if ( isset( $term->desc ) ) {
-					$term->description = $term->desc;
-					unset( $term->desc );
-				}
+				$description = $pseudo_meta['desc'] ?? $pseudo_meta['description'] ?? '';
+				$position    = $pseudo_meta['position'] ?? 0;
+
+				// Only these properties are stored in the description; everything else comes from the term itself.
+				$term              = (object) (array) $term;
+				$term->description = is_scalar( $description ) ? (string) $description : '';
+				$term->viewable    = ! empty( $pseudo_meta['viewable'] );
+				$term->position    = is_scalar( $position ) ? (int) $position : 0;
+				$term->type        = $type;
+
 				// Only add the term to the ordered array if it has a set position and doesn't conflict with another key.
 				// Otherwise, hold it for later.
 				if ( $term->position && ! array_key_exists( $term->position, $ordered_terms ) ) {
@@ -842,7 +841,7 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				foreach ( $terms as $term ) {
 					// Prefixing slug with module slug because it isn't stored prefixed and we want to avoid collisions.
 					$key                   = $this->module->slug . '-' . $term->slug;
-					$posts_columns[ $key ] = $term->name;
+					$posts_columns[ $key ] = esc_html( $term->name );
 				}
 			}
 			return $posts_columns;
@@ -1075,18 +1074,18 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 		 */
 		public function update_editorial_metadata_term( $term_id, $args ) {
 
-			$new_args = array();
 			$old_term = $this->get_editorial_metadata_term_by( 'id', $term_id );
-			if ( $old_term ) {
-				$old_args = array(
-					'position'    => $old_term->position,
-					'name'        => $old_term->name,
-					'slug'        => $old_term->slug,
-					'description' => $old_term->description,
-					'type'        => $old_term->type,
-					'viewable'    => $old_term->viewable,
-				);
+			if ( ! $old_term ) {
+				return new WP_Error( 'term-missing', $this->module->messages['term-missing'] );
 			}
+			$old_args = array(
+				'position'    => $old_term->position,
+				'name'        => $old_term->name,
+				'slug'        => $old_term->slug,
+				'description' => $old_term->description,
+				'type'        => $old_term->type,
+				'viewable'    => $old_term->viewable,
+			);
 			$new_args = array_merge( $old_args, $args );
 
 			// We're encoding metadata that isn't supported by default in the term's description field.
@@ -2046,7 +2045,7 @@ class EF_Editorial_Metadata_List_Table extends WP_List_Table {
 		$actions['delete delete-status'] = "<a href='$item_delete_link'>" . __( 'Delete', 'edit-flow' ) . '</a>';
 
 		$out .= $this->row_actions( $actions, false );
-		$out .= '<div class="hidden" id="inline_' . $item->term_id . '">';
+		$out .= '<div class="hidden" id="inline_' . (int) $item->term_id . '">';
 		$out .= '<div class="name">' . esc_html( $item->name ) . '</div>';
 		$out .= '<div class="description">' . esc_html( $item->description ) . '</div>';
 		$out .= '</div>';
