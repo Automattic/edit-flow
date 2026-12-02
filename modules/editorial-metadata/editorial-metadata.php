@@ -945,13 +945,24 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 		 */
 		public function action_parse_query( $query ) {
 
-			if ( is_admin() && false !== stripos( get_query_var( 'orderby' ), $this->module->slug ) ) {
-				$term_slug = sanitize_key( str_replace( $this->module->slug . '-', '', get_query_var( 'orderby' ) ) );
-				$term      = $this->get_editorial_metadata_term_by( 'slug', $term_slug );
-				$meta_key  = $this->get_postmeta_key( $term );
-				set_query_var( 'meta_key', $meta_key );
-				set_query_var( 'orderby', 'meta_value_num' );
+			$orderby = get_query_var( 'orderby' );
+			$prefix  = $this->module->slug . '-';
+			if ( ! is_admin() || ! is_string( $orderby ) || 0 !== strpos( $orderby, $prefix ) ) {
+				return;
 			}
+
+			// Only the fields registered in filter_manage_posts_sortable_columns() can be ordered by.
+			$terms = $this->get_editorial_metadata_terms( array(
+				'viewable' => true,
+				'type'     => 'date',
+				'slug'     => sanitize_title( substr( $orderby, strlen( $prefix ) ) ),
+			) );
+			if ( empty( $terms ) ) {
+				return;
+			}
+
+			set_query_var( 'meta_key', $this->get_postmeta_key( array_shift( $terms ) ) );
+			set_query_var( 'orderby', 'meta_value_num' );
 		}
 
 		/**
