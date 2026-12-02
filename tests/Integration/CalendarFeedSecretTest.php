@@ -31,6 +31,7 @@ class CalendarFeedSecretTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		unset( $_GET['action'], $_GET['_wpnonce'], $_GET['message'], $_SERVER['HTTP_REFERER'] );
 		// Changing a password emails the user.
 		reset_phpmailer_instance();
 
@@ -168,6 +169,71 @@ class CalendarFeedSecretTest extends TestCase {
 	}
 
 	/**
+	 * Any calendar user can regenerate their own secret with the Screen Options link.
+	 */
+	public function test_screen_options_link_regenerates_own_secret(): void {
+		$user_id  = $this->create_user_with_secret( 'contributor' );
+		$other_id = $this->create_user_with_secret( 'contributor' );
+		wp_set_current_user( $user_id );
+
+		$this->follow_link( $this->calendar()->generate_screen_options(), 'ef_calendar_regenerate_calendar_feed_secret' );
+		$location = $this->get_redirect( 'handle_regenerate_calendar_feed_secret' );
+
+		$this->assertSame( admin_url( 'index.php?page=calendar&message=key-regenerated' ), $location );
+		$this->assertSame( 32, strlen( $this->get_secret( $user_id ) ) );
+		$this->assertNotSame( self::SECRET, $this->get_secret( $user_id ) );
+		$this->assertSame( self::SECRET, $this->get_secret( $other_id ) );
+	}
+
+	/**
+	 * The user returns to the page on which they used the link.
+	 */
+	public function test_regenerate_returns_to_referring_page(): void {
+		$referer = admin_url( 'admin.php?page=ef-calendar-settings' );
+		wp_set_current_user( $this->create_user_with_secret( 'administrator' ) );
+		$_SERVER['HTTP_REFERER'] = $referer;
+
+		$this->follow_link( $this->get_settings_field(), 'ef_calendar_regenerate_calendar_feed_secret' );
+
+		$this->assertSame(
+			$referer . '&message=key-regenerated',
+			$this->get_redirect( 'handle_regenerate_calendar_feed_secret' )
+		);
+	}
+
+	/**
+	 * Regenerating requires a valid nonce.
+	 */
+	public function test_regenerate_requires_nonce(): void {
+		$user_id = $this->create_user_with_secret( 'contributor' );
+		wp_set_current_user( $user_id );
+		$_GET['action'] = 'ef_calendar_regenerate_calendar_feed_secret';
+
+		$this->assert_dies( 'handle_regenerate_calendar_feed_secret' );
+
+		$this->assertSame( self::SECRET, $this->get_secret( $user_id ) );
+	}
+
+	/**
+	 * The calendar confirms that the secret was regenerated.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_calendar_confirms_regeneration(): void {
+		wp_set_current_user( $this->create_user_with_secret( 'contributor' ) );
+		$this->calendar()->init();
+		$this->calendar()->module->options->post_types = array( 'post' => 'on' );
+		$_GET['message']                               = 'key-regenerated';
+
+		ob_start();
+		$this->calendar()->view_calendar();
+		$output = ob_get_clean();
+
+		$this->assertStringContainsString( esc_html( $this->calendar()->module->messages['key-regenerated'] ), $output );
+	}
+
+	/**
 	 * A password changed on one site clears the secret for every site.
 	 */
 	public function test_password_change_clears_secret_for_every_site(): void {
@@ -222,5 +288,72 @@ class CalendarFeedSecretTest extends TestCase {
 	 */
 	private function get_secret( int $user_id ): string {
 		return (string) get_user_meta( $user_id, self::SECRET_META_KEY, true );
+	}
+
+	/**
+	 * Get the markup of the subscription settings field.
+	 *
+	 * @return string The markup.
+	 */
+	private function get_settings_field(): string {
+		ob_start();
+		$this->calendar()->settings_ics_subscription_option();
+
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Set up the request that a link in some markup makes.
+	 *
+	 * @param string $markup The markup containing the link.
+	 * @param string $action The action the link requests.
+	 */
+	private function follow_link( string $markup, string $action ): void {
+		$this->assertSame( 1, preg_match( '/href="([^"]*action=' . $action . '&[^"]*)"/', $markup, $matches ), 'The link should be present.' );
+
+		wp_parse_str( (string) wp_parse_url( html_entity_decode( $matches[1] ), PHP_URL_QUERY ), $query );
+		$_GET['action']   = $query['action'];
+		$_GET['_wpnonce'] = $query['_wpnonce'];
+	}
+
+	/**
+	 * Run a handler that ends in a redirect and return where it redirects to.
+	 *
+	 * @param string $handler The handler method.
+	 * @return string The redirect location.
+	 */
+	private function get_redirect( string $handler ): string {
+		// The handler exits after redirecting, so unwind it from the filter instead.
+		// phpcs:ignore WordPressVIPMinimum.Hooks.AlwaysReturnInFilter.MissingReturnStatement, WordPressVIPMinimum.Hooks.AlwaysReturnInFilter.TerminatingInsteadOfReturn -- Intentionally throws to unwind the handler before its exit.
+		$intercept = function ( $location ) {
+			throw new \RuntimeException( $location );
+		};
+		add_filter( 'wp_redirect', $intercept );
+
+		try {
+			$this->calendar()->$handler();
+		} catch ( \RuntimeException $e ) {
+			return $e->getMessage();
+		} finally {
+			remove_filter( 'wp_redirect', $intercept );
+		}
+
+		$this->fail( 'The handler should redirect.' );
+	}
+
+	/**
+	 * Assert that a handler ends in wp_die().
+	 *
+	 * @param string $handler The handler method.
+	 */
+	private function assert_dies( string $handler ): void {
+		$died = false;
+		try {
+			$this->calendar()->$handler();
+		} catch ( \WPDieException $e ) {
+			$died = true;
+		}
+
+		$this->assertTrue( $died, 'The handler should refuse the request.' );
 	}
 }

@@ -360,6 +360,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			$output           .= '<br />';
 			$output           .= __( 'Subscribe in iCal or Google Calendar', 'edit-flow' );
 			$output           .= ':<br /><input type="text" size="100" value="' . esc_attr( $subscription_link ) . '" />';
+			$output           .= '<br />' . $this->get_regenerate_link();
 
 			return $output;
 		}
@@ -381,6 +382,18 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				$this->update_user_meta( $user_id, $meta_key, $secret );
 			}
 			return $secret;
+		}
+
+		/**
+		 * Get the link with which the current user regenerates their own .ics feed secret.
+		 *
+		 * @return string The link markup.
+		 */
+		private function get_regenerate_link() {
+			$regenerate_url = add_query_arg( 'action', 'ef_calendar_regenerate_calendar_feed_secret', admin_url( 'index.php' ) );
+			$regenerate_url = wp_nonce_url( $regenerate_url, 'ef-regenerate-ics-key' );
+
+			return '<a href="' . esc_url( $regenerate_url ) . '">' . esc_html__( 'Regenerate calendar feed secret', 'edit-flow' ) . '</a>';
 		}
 
 		/**
@@ -810,7 +823,12 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			// Mint a fresh secret for the current user only; other users' feed URLs are unaffected.
 			$this->update_user_meta( get_current_user_id(), self::usermeta_key_prefix . 'ics_secret', wp_generate_password( 32, false ) );
 
-			wp_safe_redirect( add_query_arg( 'message', 'key-regenerated', menu_page_url( $this->module->settings_slug, false ) ) );
+			// The link is on both the calendar and the settings page, so return to the one it was used on.
+			$redirect_to = wp_get_referer();
+			if ( ! $redirect_to ) {
+				$redirect_to = admin_url( 'index.php?page=' . $this->module->slug );
+			}
+			wp_safe_redirect( add_query_arg( 'message', 'key-regenerated', $redirect_to ) );
 			exit;
 		}
 
@@ -937,6 +955,11 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			</div><!-- /Calendar Title -->
 
 			<?php
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Rendering only; the regenerate request verifies its own nonce.
+			if ( isset( $_GET['message'] ) && 'key-regenerated' === $_GET['message'] ) {
+				wp_admin_notice( esc_html( $this->module->messages['key-regenerated'] ), array( 'type' => 'success' ) );
+			}
+
 				// Handle posts that have been trashed or untrashed.
 				// phpcs:disable WordPress.Security.NonceVerification.Recommended -- These GET params are set by WordPress core's trash/untrash actions.
 			if ( isset( $_GET['trashed'] ) || isset( $_GET['untrashed'] ) ) {
@@ -1738,9 +1761,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			echo '</select>';
 
 
-			$regenerate_url = add_query_arg( 'action', 'ef_calendar_regenerate_calendar_feed_secret', admin_url( 'index.php' ) );
-			$regenerate_url = wp_nonce_url( $regenerate_url, 'ef-regenerate-ics-key' );
-			echo '&nbsp;&nbsp;&nbsp;<a href="' . esc_url( $regenerate_url ) . '">' . esc_html__( 'Regenerate calendar feed secret', 'edit-flow' ) . '</a>';
+			echo '&nbsp;&nbsp;&nbsp;' . wp_kses_post( $this->get_regenerate_link() );
 		}
 
 		/**
