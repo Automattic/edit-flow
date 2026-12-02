@@ -287,12 +287,16 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				// This results in all post statuses for a post type appearing at the top
 				// of manage posts if there is a post with the status.
 				foreach ( $custom_statuses as $status ) {
+					// Encode the label as core does when saving a term name. The label also reaches JSON and plain text, so quotes stay as they are.
+					$label = htmlspecialchars( $status->name, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8', false );
+					// Core prints the count label as HTML, after using it as a sprintf() format.
+					$count_label = str_replace( '%', '%%', esc_html( $status->name ) ) . " <span class='count'>(%s)</span>";
 					register_post_status( $status->slug, [
-						'label'       => $status->name,
+						'label'       => $label,
 						'protected'   => true,
 						'_builtin'    => false,
-						// phpcs:ignore WordPress.WP.I18n.InterpolatedVariableSingular,WordPress.WP.I18n.InterpolatedVariablePlural -- Status name is user-defined and dynamic.
-						'label_count' => _n_noop( "{$status->name} <span class='count'>(%s)</span>", "{$status->name} <span class='count'>(%s)</span>", 'edit-flow' ),
+						// phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralSingular,WordPress.WP.I18n.NonSingularStringLiteralPlural -- Status name is user-defined and dynamic.
+						'label_count' => _n_noop( $count_label, $count_label, 'edit-flow' ),
 					] );
 				}
 			}
@@ -856,7 +860,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			}
 
 			// Add the post status to display. Will also ensure the same status isn't shown twice.
-			$post_states[ $post_status->name ] = $post_status->label;
+			$post_states[ $post_status->name ] = esc_html( $post_status->label );
 
 			return $post_states;
 		}
