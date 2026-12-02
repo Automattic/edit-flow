@@ -353,8 +353,8 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 
 			register_taxonomy( self::metadata_taxonomy, $supported_post_types,
 				array(
-					'public'  => false,
-					'labels'  => array(
+					'public'       => false,
+					'labels'       => array(
 						'name'          => _x( 'Editorial Metadata', 'taxonomy general name', 'edit-flow' ),
 						'singular_name' => _x( 'Editorial Metadata', 'taxonomy singular name', 'edit-flow' ),
 						'search_items'  => __( 'Search Editorial Metadata', 'edit-flow' ),
@@ -365,7 +365,13 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 						'add_new_item'  => __( 'Add New Editorial Metadata', 'edit-flow' ),
 						'new_item_name' => __( 'New Editorial Metadata', 'edit-flow' ),
 					),
-					'rewrite' => false,
+					'rewrite'      => false,
+					'capabilities' => array(
+						'manage_terms' => 'manage_options',
+						'edit_terms'   => 'manage_options',
+						'delete_terms' => 'manage_options',
+						'assign_terms' => 'manage_options',
+					),
 				)
 			);
 		}
