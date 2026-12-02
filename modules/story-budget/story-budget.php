@@ -844,8 +844,25 @@ class EF_Story_Budget extends EF_Module {
 			if ( isset( $_GET['trashed'] ) && (int) $_GET['trashed'] ) {
 				// translators: %d is the number of posts trashed.
 				printf( esc_html( _n( '%d item moved to the trash.', '%d items moved to the trash.', (int) $_GET['trashed'], 'edit-flow' ) ), esc_html( number_format_i18n( (int) $_GET['trashed'] ) ) );
-				$ids = isset( $_GET['ids'] ) ? sanitize_text_field( wp_unslash( $_GET['ids'] ) ) : 0;
-				echo ' <a href="' . esc_url( wp_nonce_url( "edit.php?post_type=post&doaction=undo&action=untrash&ids=$ids", 'bulk-posts' ) ) . '">' . esc_html__( 'Undo', 'edit-flow' ) . '</a><br />';
+
+				// Only build an Undo link when there are numeric ids to restore.
+				$ids_raw  = isset( $_GET['ids'] ) ? sanitize_text_field( wp_unslash( $_GET['ids'] ) ) : '';
+				$pid_list = array_values( array_filter( array_map( 'absint', explode( ',', $ids_raw ) ) ) );
+				if ( ! empty( $pid_list ) ) {
+					$post_type = get_post_type( $pid_list[0] );
+					if ( $post_type && post_type_exists( $post_type ) ) {
+						$undo_url = add_query_arg(
+							array(
+								'post_type' => $post_type,
+								'doaction'  => 'undo',
+								'action'    => 'untrash',
+								'ids'       => implode( ',', $pid_list ),
+							),
+							admin_url( 'edit.php' )
+						);
+						echo ' <a href="' . esc_url( wp_nonce_url( $undo_url, 'bulk-posts' ) ) . '">' . esc_html__( 'Undo', 'edit-flow' ) . '</a><br />';
+					}
+				}
 				unset( $_GET['trashed'] );
 			}
 
