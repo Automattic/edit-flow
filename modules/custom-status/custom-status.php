@@ -732,6 +732,10 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 					$status = array_merge( $status, $unencoded_description );
 				}
 				$status = (object) $status;
+				// Core's own statuses are never custom statuses. Compare the key that register_post_status() would use.
+				if ( $this->is_restricted_status( sanitize_key( $status->slug ) ) ) {
+					continue;
+				}
 				// Only add the status to the ordered array if it has a set position and doesn't conflict with another key.
 				// Otherwise, hold it for later.
 				if ( $status->position && ! array_key_exists( $status->position, $ordered_statuses ) ) {
@@ -879,6 +883,10 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				case 'inherit':
 				case 'auto-draft':
 				case 'trash':
+				case 'request-pending':
+				case 'request-confirmed':
+				case 'request-failed':
+				case 'request-completed':
 					$restricted = true;
 					break;
 
