@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Automattic\EditFlow\Tests\Integration;
 
 use EF_Editorial_Metadata;
+use EF_Editorial_Metadata_List_Table;
 use ReflectionMethod;
 use WP_Error;
 use Yoast\WPTestUtils\WPIntegration\TestCase;
@@ -240,6 +241,46 @@ class EditorialMetadataTermsTest extends TestCase {
 		$this->assertStringContainsString( 'Field box-supported', $output );
 		$this->assertStringNotContainsString( 'box-unsupported', $output );
 		$this->assertStringNotContainsString( '<b', $output );
+	}
+
+	public function test_posts_list_column_label_is_escaped(): void {
+		$term_id = $this->create_term(
+			'column',
+			array(
+				'type'     => 'text',
+				'viewable' => true,
+			)
+		);
+		// Store a name that core would have encoded on the way in.
+		global $wpdb;
+		$wpdb->update( $wpdb->terms, array( 'name' => 'Q&amp;A <b>column</b>' ), array( 'term_id' => $term_id ) );
+		clean_term_cache( $term_id, EF_Editorial_Metadata::metadata_taxonomy );
+		$this->reset_cache();
+
+		set_current_screen( 'edit-post' );
+		$columns = $this->module->filter_manage_posts_columns( array() );
+
+		$this->assertSame(
+			array( $this->module->module->slug . '-column' => 'Q&amp;A &lt;b&gt;column&lt;/b&gt;' ),
+			$columns
+		);
+	}
+
+	public function test_settings_table_outputs_integer_term_id(): void {
+		set_current_screen( 'edit-post' );
+		$table = new EF_Editorial_Metadata_List_Table();
+
+		$output = $table->column_name(
+			(object) array(
+				'term_id'     => '12 <b>id</b>',
+				'name'        => 'Field',
+				'description' => '',
+				'viewable'    => false,
+			)
+		);
+
+		$this->assertStringContainsString( 'id="inline_12"', $output );
+		$this->assertStringNotContainsString( '<b>', $output );
 	}
 
 	public function test_updating_a_term_that_is_not_loaded_returns_an_error(): void {

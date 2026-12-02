@@ -506,8 +506,7 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 					} else {
 						$description_span = '';
 					}
-					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- This is for the escaping of type.
-					echo "<div class='" . esc_attr( self::metadata_taxonomy ) . ' ' . esc_attr( self::metadata_taxonomy ) . "_$type'>";
+					echo "<div class='" . esc_attr( self::metadata_taxonomy ) . ' ' . esc_attr( self::metadata_taxonomy . '_' . $type ) . "'>";
 					switch ( $type ) {
 						case 'date':
 							$date_value   = '';
@@ -842,7 +841,7 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				foreach ( $terms as $term ) {
 					// Prefixing slug with module slug because it isn't stored prefixed and we want to avoid collisions.
 					$key                   = $this->module->slug . '-' . $term->slug;
-					$posts_columns[ $key ] = $term->name;
+					$posts_columns[ $key ] = esc_html( $term->name );
 				}
 			}
 			return $posts_columns;
@@ -2046,7 +2045,7 @@ class EF_Editorial_Metadata_List_Table extends WP_List_Table {
 		$actions['delete delete-status'] = "<a href='$item_delete_link'>" . __( 'Delete', 'edit-flow' ) . '</a>';
 
 		$out .= $this->row_actions( $actions, false );
-		$out .= '<div class="hidden" id="inline_' . $item->term_id . '">';
+		$out .= '<div class="hidden" id="inline_' . (int) $item->term_id . '">';
 		$out .= '<div class="name">' . esc_html( $item->name ) . '</div>';
 		$out .= '<div class="description">' . esc_html( $item->description ) . '</div>';
 		$out .= '</div>';
