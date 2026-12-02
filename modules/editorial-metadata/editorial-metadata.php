@@ -383,10 +383,25 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 			foreach ( $terms as $term ) {
 				$meta_key = $this->get_postmeta_key( $term );
 
-				// Mirror the sanitisation applied on the classic (metabox) save path so the
-				// REST/Gutenberg write path cannot store unsanitised values. Paragraph fields
-				// keep their line breaks; every other type is treated as a single line.
-				$sanitize_callback = ( 'paragraph' === $term->type ) ? 'sanitize_textarea_field' : 'sanitize_text_field';
+				// Sanitize to the same values as the classic (metabox) save path, whichever way the
+				// meta is written. Paragraph fields keep their line breaks; every other type is
+				// treated as a single line.
+				switch ( $term->type ) {
+					case 'paragraph':
+						$sanitize_callback = 'sanitize_textarea_field';
+						break;
+					case 'checkbox':
+					case 'date':
+					case 'number':
+					case 'user':
+						$type              = $term->type;
+						$sanitize_callback = function ( $value ) use ( $type ) {
+							return $this->sanitize_typed_value( $value, $type );
+						};
+						break;
+					default:
+						$sanitize_callback = 'sanitize_text_field';
+				}
 
 				foreach ( $supported_post_types as $post_type ) {
 					register_post_meta(
@@ -404,6 +419,58 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 					);
 				}
 			}
+		}
+
+		/**
+		 * Sanitize a value for a field type that only holds certain values.
+		 *
+		 * The meta is registered as a string, so the result is always a string. A blank value stays
+		 * blank, as that is how a field is cleared.
+		 *
+		 * @param mixed  $value The value to sanitize.
+		 * @param string $type  The field type: checkbox, date, number or user.
+		 * @return string The sanitized value, or an empty string if it isn't valid for the type.
+		 */
+		private function sanitize_typed_value( $value, $type ) {
+			$value = is_scalar( $value ) ? sanitize_text_field( $value ) : '';
+			if ( '' === $value ) {
+				return '';
+			}
+
+			switch ( $type ) {
+				case 'checkbox':
+					return rest_sanitize_boolean( $value ) ? '1' : '0';
+				case 'date':
+					$timestamp = $this->get_valid_timestamp( $value );
+					return false === $timestamp ? '' : (string) $timestamp;
+				case 'number':
+					return (string) (int) $value;
+				case 'user':
+					return is_numeric( $value ) && get_userdata( (int) $value ) ? (string) (int) $value : '';
+				default:
+					return $value;
+			}
+		}
+
+		/**
+		 * Get a date field's value as a timestamp that can be formatted.
+		 *
+		 * Core's date functions don't support years of more than four digits.
+		 *
+		 * @param mixed $value The field value.
+		 * @return int|false The timestamp, or false if the value isn't a timestamp between the years 0 and 9999.
+		 */
+		private function get_valid_timestamp( $value ) {
+			if ( ! is_numeric( $value ) ) {
+				return false;
+			}
+
+			$timestamp = (float) $value;
+			if ( $timestamp < -62167219200 || $timestamp > 253402300799 ) {
+				return false;
+			}
+
+			return (int) $timestamp;
 		}
 
 		/**
@@ -512,8 +579,8 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 							$date_value   = '';
 							$time_value   = '';
 							$hidden_value = '';
-							if ( ! empty( $current_metadata ) ) {
-								$timestamp    = intval( $current_metadata );
+							$timestamp    = $this->get_valid_timestamp( $current_metadata );
+							if ( $timestamp ) {
 								$date_value   = date_i18n( 'M d Y', $timestamp );
 								$hidden_value = date( 'Y-m-d', $timestamp );
 								// Only show time if it's not midnight (00:00).
@@ -1018,14 +1085,15 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 			$output = '';
 			switch ( $term->type ) {
 				case 'date':
-					if ( empty( $pm_value ) ) {
+					$timestamp = $this->get_valid_timestamp( $pm_value );
+					if ( ! $timestamp ) {
 						break;
 					}
 
 					// All day vs. day and time.
-					$date = date( get_option( 'date_format' ), $pm_value );
-					$time = date( get_option( 'time_format' ), $pm_value );
-					if ( '0000' == date( 'Hi', $pm_value ) ) {
+					$date = date( get_option( 'date_format' ), $timestamp );
+					$time = date( get_option( 'time_format' ), $timestamp );
+					if ( '0000' == date( 'Hi', $timestamp ) ) {
 						$pm_value = $date;
 					} else {
 						/* translators: 1: date, 2: time */
