@@ -723,7 +723,11 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				];
 				$status                = array_merge( $defaults, (array) $status );
 				if ( is_array( $unencoded_description ) ) {
-					$status = array_merge( $status, $unencoded_description );
+					// Only the description and position are stored there; everything else comes from the term itself.
+					$description           = $unencoded_description['description'] ?? '';
+					$position              = $unencoded_description['position'] ?? false;
+					$status['description'] = is_string( $description ) ? $description : '';
+					$status['position']    = is_numeric( $position ) ? (int) $position : false;
 				}
 				$status = (object) $status;
 				// Only add the status to the ordered array if it has a set position and doesn't conflict with another key.
