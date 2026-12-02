@@ -32,6 +32,13 @@ class CustomStatusTest extends TestCase {
 		self::$ef_custom_status = $edit_flow->custom_status;
 		self::$ef_custom_status->install();
 		self::$ef_custom_status->init();
+
+		// The REST API lists the allowed post statuses once, when it is first used. Start afresh,
+		// in case a test class that ran earlier used it before these statuses were registered.
+		$GLOBALS['wp_rest_server'] = null;
+		foreach ( array( 'post', 'page' ) as $post_type ) {
+			get_post_type_object( $post_type )->rest_controller = null;
+		}
 	}
 
 	public static function wpTearDownAfterClass() {

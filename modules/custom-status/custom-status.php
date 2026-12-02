@@ -270,6 +270,12 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 					'query_var'             => false,
 					'rewrite'               => false,
 					'show_ui'               => false,
+					'capabilities'          => [
+						'manage_terms' => 'manage_options',
+						'edit_terms'   => 'manage_options',
+						'delete_terms' => 'manage_options',
+						'assign_terms' => 'manage_options',
+					],
 				];
 				register_taxonomy( self::taxonomy_key, 'post', $args );
 			}
@@ -726,6 +732,10 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 					$status = array_merge( $status, $unencoded_description );
 				}
 				$status = (object) $status;
+				// Core's own statuses are never custom statuses. Compare the key that register_post_status() would use.
+				if ( $this->is_restricted_status( sanitize_key( $status->slug ) ) ) {
+					continue;
+				}
 				// Only add the status to the ordered array if it has a set position and doesn't conflict with another key.
 				// Otherwise, hold it for later.
 				if ( $status->position && ! array_key_exists( $status->position, $ordered_statuses ) ) {
@@ -873,6 +883,10 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				case 'inherit':
 				case 'auto-draft':
 				case 'trash':
+				case 'request-pending':
+				case 'request-confirmed':
+				case 'request-failed':
+				case 'request-completed':
 					$restricted = true;
 					break;
 
@@ -1329,7 +1343,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			}
 
 			// Check to make sure the name is not restricted.
-			if ( $edit_flow->custom_status->is_restricted_status( strtolower( $status_name ) ) ) {
+			if ( $edit_flow->custom_status->is_restricted_status( $status_slug ) ) {
 				$change_error = new WP_Error( 'invalid', esc_html__( 'Status name is restricted. Please chose another name.', 'edit-flow' ) );
 				wp_die( esc_html( $change_error->get_error_message() ) );
 			}
