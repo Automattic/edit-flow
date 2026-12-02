@@ -88,12 +88,11 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 		 */
 		public function init() {
 
-			// Allow users to use a different user capability for editing post subscriptions.
-			// Filtered before registering the taxonomies, as their capabilities depend on it.
-			$this->edit_post_subscriptions_cap = apply_filters( 'ef_edit_post_subscriptions_cap', $this->edit_post_subscriptions_cap );
-
 			// Register our taxonomies for managing relationships.
 			$this->register_taxonomies();
+
+			// Allow users to use a different user capability for editing post subscriptions.
+			$this->edit_post_subscriptions_cap = apply_filters( 'ef_edit_post_subscriptions_cap', $this->edit_post_subscriptions_cap );
 
 			// Set up metabox and related actions.
 			add_action( 'add_meta_boxes', [ $this, 'add_post_meta_box' ] );
@@ -208,11 +207,12 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				'rewrite'               => false,
 				'public'                => false,
 				'show_ui'               => false,
+				// Followers are only set through this module, which checks its own capability.
 				'capabilities'          => [
 					'manage_terms' => 'manage_options',
 					'edit_terms'   => 'manage_options',
 					'delete_terms' => 'manage_options',
-					'assign_terms' => $this->edit_post_subscriptions_cap,
+					'assign_terms' => 'do_not_allow',
 				],
 			];
 			register_taxonomy( $this->following_users_taxonomy, $supported_post_types, $args );

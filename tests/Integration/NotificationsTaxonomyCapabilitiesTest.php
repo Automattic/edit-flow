@@ -13,31 +13,15 @@ use Yoast\WPTestUtils\WPIntegration\TestCase;
 
 class NotificationsTaxonomyCapabilitiesTest extends TestCase {
 
-	/**
-	 * Capability in use before each test.
-	 *
-	 * @var string
-	 */
-	private $original_cap;
-
 	protected function setUp(): void {
 		parent::setUp();
 
 		global $edit_flow;
 		$edit_flow->notifications->install();
-		$this->original_cap = $edit_flow->notifications->edit_post_subscriptions_cap;
-	}
-
-	protected function tearDown(): void {
-		global $edit_flow;
-		$edit_flow->notifications->edit_post_subscriptions_cap = $this->original_cap;
-		$edit_flow->notifications->register_taxonomies();
-
-		parent::tearDown();
 	}
 
 	/**
-	 * Followers are assigned by those who can edit subscriptions, and their terms managed by administrators.
+	 * Followers are assigned only by the module, and their terms managed by administrators.
 	 */
 	public function test_taxonomy_capabilities(): void {
 		$this->assertEquals(
@@ -45,52 +29,33 @@ class NotificationsTaxonomyCapabilitiesTest extends TestCase {
 				'manage_terms' => 'manage_options',
 				'edit_terms'   => 'manage_options',
 				'delete_terms' => 'manage_options',
-				'assign_terms' => 'edit_post_subscriptions',
+				'assign_terms' => 'do_not_allow',
 			),
 			get_taxonomy( 'following_users' )->cap
 		);
 	}
 
 	/**
-	 * The filtered capability is the one the taxonomy is registered with.
+	 * Terms submitted with a post don't change its followers.
+	 *
+	 * @dataProvider data_roles
+	 *
+	 * @param string $role Role of the user saving the post.
 	 */
-	public function test_taxonomy_uses_filtered_capability(): void {
+	public function test_tax_input_does_not_change_followers( string $role ): void {
 		global $edit_flow;
 
-		add_filter(
-			'ef_edit_post_subscriptions_cap',
-			static function () {
-				return 'edit_others_posts';
-			}
-		);
-		$edit_flow->notifications->init();
-
-		$this->assertSame( 'edit_others_posts', get_taxonomy( 'following_users' )->cap->assign_terms );
-	}
-
-	/**
-	 * Saving a post only changes its followers for users who can edit subscriptions.
-	 *
-	 * @dataProvider data_tax_input
-	 *
-	 * @param string $role    Role of the user saving the post.
-	 * @param bool   $changes Whether the followers should change.
-	 */
-	public function test_tax_input_requires_edit_post_subscriptions( string $role, bool $changes ): void {
-		global $edit_flow;
-
-		$user_id = self::factory()->user->create( array( 'role' => $role ) );
-		$other   = self::factory()->user->create_and_get( array( 'role' => 'editor' ) );
+		$user  = self::factory()->user->create_and_get( array( 'role' => $role ) );
+		$other = self::factory()->user->create_and_get( array( 'role' => 'editor' ) );
+		wp_set_current_user( $user->ID );
 		$post_id = self::factory()->post->create(
 			array(
 				'post_status' => 'draft',
-				'post_author' => $user_id,
+				'post_author' => $user->ID,
 			)
 		);
-		$edit_flow->notifications->follow_post_user( $post_id, $user_id );
-		$before = $edit_flow->notifications->get_following_users( $post_id );
+		$edit_flow->notifications->follow_post_user( $post_id, $user->ID );
 
-		wp_set_current_user( $user_id );
 		wp_update_post(
 			array(
 				'ID'        => $post_id,
@@ -98,21 +63,63 @@ class NotificationsTaxonomyCapabilitiesTest extends TestCase {
 			)
 		);
 
-		$this->assertSame(
-			$changes ? array( $other->user_login ) : $before,
+		$this->assertSame( array( $user->user_login ), $edit_flow->notifications->get_following_users( $post_id ) );
+	}
+
+	/**
+	 * Data provider for roles that can edit their own drafts.
+	 *
+	 * @return array<string, array<int, string>>
+	 */
+	public function data_roles(): array {
+		return array(
+			'administrator' => array( 'administrator' ),
+			'editor'        => array( 'editor' ),
+			'author'        => array( 'author' ),
+			'contributor'   => array( 'contributor' ),
+		);
+	}
+
+	/**
+	 * Saving a post with the notifications meta box sets the followers.
+	 *
+	 * @dataProvider data_subscription_roles
+	 *
+	 * @param string $role Role of the user saving the post.
+	 */
+	public function test_meta_box_save_sets_followers( string $role ): void {
+		global $edit_flow;
+
+		$user  = self::factory()->user->create_and_get( array( 'role' => $role ) );
+		$other = self::factory()->user->create_and_get( array( 'role' => 'editor' ) );
+		wp_set_current_user( $user->ID );
+		$post_id = self::factory()->post->create(
+			array(
+				'post_status' => 'draft',
+				'post_author' => $user->ID,
+			)
+		);
+
+		$_POST['ef_notifications_nonce'] = wp_create_nonce( 'save_user_usergroups' );
+		$_POST['ef-save_followers']      = '1';
+		$_POST['ef-selected-users']      = array( $other->ID );
+		wp_update_post( array( 'ID' => $post_id ) );
+
+		$this->assertEqualsCanonicalizing(
+			array( $user->user_login, $other->user_login ),
 			$edit_flow->notifications->get_following_users( $post_id )
 		);
 	}
 
 	/**
-	 * Data provider for saving followers with a post.
+	 * Data provider for roles that can edit post subscriptions.
 	 *
-	 * @return array<string, array<int, mixed>>
+	 * @return array<string, array<int, string>>
 	 */
-	public function data_tax_input(): array {
+	public function data_subscription_roles(): array {
 		return array(
-			'contributor' => array( 'contributor', false ),
-			'author'      => array( 'author', true ),
+			'administrator' => array( 'administrator' ),
+			'editor'        => array( 'editor' ),
 		);
 	}
 
