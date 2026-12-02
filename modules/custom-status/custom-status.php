@@ -2393,17 +2393,17 @@ class EF_Custom_Status_List_Table extends WP_List_Table {
 		$actions                         = [];
 		$actions['edit']                 = "<a href='$item_edit_link'>" . __( 'Edit', 'edit-flow' ) . '</a>';
 		$actions['inline hide-if-no-js'] = '<a href="#" class="editinline">' . __( 'Quick&nbsp;Edit', 'edit-flow' ) . '</a>';
-		$actions['make_default']         = sprintf( '<a href="%1$s">' . __( 'Make&nbsp;Default', 'edit-flow' ) . '</a>', $edit_flow->custom_status->get_link( [
+		$actions['make_default']         = sprintf( '<a href="%1$s">' . __( 'Make&nbsp;Default', 'edit-flow' ) . '</a>', esc_url( $edit_flow->custom_status->get_link( [
 			'action'  => 'make-default',
 			'term-id' => $item->term_id,
-		] ) );
+		] ) ) );
 
 		// Prevent deleting draft status.
 		if ( 'draft' !== $item->slug && $item->slug !== $this->default_status ) {
-			$actions['delete delete-status'] = sprintf( '<a href="%1$s">' . __( 'Delete', 'edit-flow' ) . '</a>', $edit_flow->custom_status->get_link( [
+			$actions['delete delete-status'] = sprintf( '<a href="%1$s">' . __( 'Delete', 'edit-flow' ) . '</a>', esc_url( $edit_flow->custom_status->get_link( [
 				'action'  => 'delete-status',
 				'term-id' => $item->term_id,
-			] ) );
+			] ) ) );
 		}
 
 		$output .= $this->row_actions( $actions, false );
