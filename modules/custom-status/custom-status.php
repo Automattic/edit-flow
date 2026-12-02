@@ -270,6 +270,12 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 					'query_var'             => false,
 					'rewrite'               => false,
 					'show_ui'               => false,
+					'capabilities'          => [
+						'manage_terms' => 'manage_options',
+						'edit_terms'   => 'manage_options',
+						'delete_terms' => 'manage_options',
+						'assign_terms' => 'manage_options',
+					],
 				];
 				register_taxonomy( self::taxonomy_key, 'post', $args );
 			}
