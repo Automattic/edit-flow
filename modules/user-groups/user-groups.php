@@ -948,9 +948,15 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 			$usergroup->user_ids   = array();
 			$unencoded_description = $this->get_unencoded_description( $usergroup->description );
 			if ( is_array( $unencoded_description ) ) {
-				foreach ( $unencoded_description as $key => $value ) {
-					$usergroup->$key = $value;
-				}
+				// Only the description and user IDs are stored there; everything else comes from the term itself.
+				$description            = $unencoded_description['description'] ?? '';
+				$usergroup->description = is_string( $description ) ? $description : '';
+
+				$user_ids            = $unencoded_description['user_ids'] ?? array();
+				$user_ids            = is_array( $user_ids ) ? array_map( 'intval', array_filter( $user_ids, 'is_numeric' ) ) : array();
+				$usergroup->user_ids = array_values( array_filter( $user_ids, static function ( $user_id ) {
+					return $user_id > 0;
+				} ) );
 			}
 
 			$usergroup = apply_filters( 'ef_usergroup_object', $usergroup );
