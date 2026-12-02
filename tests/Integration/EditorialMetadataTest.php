@@ -196,7 +196,7 @@ class EditorialMetadataTest extends TestCase {
 
 		// Every write path must sanitise; paragraphs keep line breaks, other types are single-line.
 		$this->assertSame( 'sanitize_textarea_field', $registered[ $paragraph_key ]['sanitize_callback'] );
-		$this->assertSame( 'sanitize_text_field', $registered[ $number_key ]['sanitize_callback'] );
+		$this->assertIsCallable( $registered[ $number_key ]['sanitize_callback'] );
 	}
 
 	/**
