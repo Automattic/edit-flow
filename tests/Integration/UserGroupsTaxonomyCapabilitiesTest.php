@@ -47,7 +47,6 @@ class UserGroupsTaxonomyCapabilitiesTest extends TestCase {
 	protected function tearDown(): void {
 		global $edit_flow;
 		remove_all_filters( 'ef_manage_usergroups_cap' );
-		remove_all_filters( 'ef_edit_post_subscriptions_cap' );
 		$edit_flow->user_groups->manage_usergroups_cap = $this->original_cap;
 		$edit_flow->user_groups->register_usergroup_objects();
 		$_POST = array();
@@ -57,7 +56,7 @@ class UserGroupsTaxonomyCapabilitiesTest extends TestCase {
 	}
 
 	/**
-	 * Groups are managed by those who can manage user groups, and assigned by those who can edit subscriptions.
+	 * The capability to manage user groups applies to all term capabilities.
 	 */
 	public function test_taxonomy_capabilities(): void {
 		$this->assertEquals(
@@ -65,28 +64,22 @@ class UserGroupsTaxonomyCapabilitiesTest extends TestCase {
 				'manage_terms' => 'edit_usergroups',
 				'edit_terms'   => 'edit_usergroups',
 				'delete_terms' => 'edit_usergroups',
-				'assign_terms' => 'edit_post_subscriptions',
+				'assign_terms' => 'edit_usergroups',
 			),
 			get_taxonomy( 'ef_usergroup' )->cap
 		);
 	}
 
 	/**
-	 * The filtered capabilities are the ones the taxonomy is registered with.
+	 * The filtered capability is the one the taxonomy is registered with.
 	 */
-	public function test_taxonomy_uses_filtered_capabilities(): void {
+	public function test_taxonomy_uses_filtered_capability(): void {
 		global $edit_flow;
 
 		add_filter(
 			'ef_manage_usergroups_cap',
 			static function () {
 				return 'manage_options';
-			}
-		);
-		add_filter(
-			'ef_edit_post_subscriptions_cap',
-			static function () {
-				return 'edit_others_posts';
 			}
 		);
 		$edit_flow->user_groups->init();
@@ -96,7 +89,7 @@ class UserGroupsTaxonomyCapabilitiesTest extends TestCase {
 				'manage_terms' => 'manage_options',
 				'edit_terms'   => 'manage_options',
 				'delete_terms' => 'manage_options',
-				'assign_terms' => 'edit_others_posts',
+				'assign_terms' => 'manage_options',
 			),
 			get_taxonomy( 'ef_usergroup' )->cap
 		);
@@ -158,31 +151,34 @@ class UserGroupsTaxonomyCapabilitiesTest extends TestCase {
 	}
 
 	/**
-	 * Listing groups over XML-RPC needs the capability to edit subscriptions.
+	 * Listing groups over XML-RPC needs the capability to manage user groups.
 	 *
 	 * @dataProvider data_assign_roles
 	 *
-	 * @param string $role    Role of the user making the request.
-	 * @param bool   $allowed Whether the request should be accepted.
+	 * @param string $role              Role of the user making the request.
+	 * @param bool   $can_subscribe     Whether the role can edit subscriptions.
+	 * @param bool   $can_manage_groups Whether the role can manage user groups.
 	 */
-	public function test_xmlrpc_list_requires_edit_post_subscriptions( string $role, bool $allowed ): void {
-		$login  = $this->create_user( $role )->user_login;
+	public function test_xmlrpc_list_requires_manage_usergroups( string $role, bool $can_subscribe, bool $can_manage_groups ): void {
+		$user   = $this->create_user( $role );
 		$server = new wp_xmlrpc_server();
 
-		$result = $server->wp_getTerms( array( 1, $login, 'password', 'ef_usergroup' ) );
+		$result = $server->wp_getTerms( array( 1, $user->user_login, 'password', 'ef_usergroup' ) );
 
-		$this->assertSame( $allowed, is_array( $result ) );
+		$this->assertSame( $can_subscribe, user_can( $user, 'edit_post_subscriptions' ) );
+		$this->assertSame( $can_manage_groups, is_array( $result ) );
 	}
 
 	/**
-	 * Saving a post only changes its groups for users who can edit subscriptions.
+	 * Saving a post only creates and assigns groups for users who can manage user groups.
 	 *
 	 * @dataProvider data_assign_roles
 	 *
-	 * @param string $role    Role of the user saving the post.
-	 * @param bool   $allowed Whether the groups should change.
+	 * @param string $role              Role of the user saving the post.
+	 * @param bool   $can_subscribe     Whether the role can edit subscriptions.
+	 * @param bool   $can_manage_groups Whether the role can manage user groups.
 	 */
-	public function test_tax_input_requires_edit_post_subscriptions( string $role, bool $allowed ): void {
+	public function test_tax_input_requires_manage_usergroups( string $role, bool $can_subscribe, bool $can_manage_groups ): void {
 		$user = $this->create_user( $role );
 		wp_set_current_user( $user->ID );
 		$post_id = self::factory()->post->create(
@@ -195,42 +191,29 @@ class UserGroupsTaxonomyCapabilitiesTest extends TestCase {
 		wp_update_post(
 			array(
 				'ID'        => $post_id,
-				'tax_input' => array( 'ef_usergroup' => array( $this->usergroup->term_id ) ),
+				'tax_input' => array( 'ef_usergroup' => array( $this->usergroup->term_id, 'Designers' ) ),
 			)
 		);
 
-		$this->assertSame(
-			$allowed ? array( $this->usergroup->term_id ) : array(),
-			wp_get_object_terms( $post_id, 'ef_usergroup', array( 'fields' => 'ids' ) )
+		$this->assertSame( $can_subscribe, user_can( $user, 'edit_post_subscriptions' ) );
+		$this->assertSame( $can_manage_groups, (bool) term_exists( 'Designers', 'ef_usergroup' ) );
+		$this->assertEqualsCanonicalizing(
+			$can_manage_groups ? array( 'Designers', 'Fact Checkers' ) : array(),
+			wp_get_object_terms( $post_id, 'ef_usergroup', array( 'fields' => 'names' ) )
 		);
 	}
 
 	/**
-	 * A contributor saving a post doesn't create groups.
-	 */
-	public function test_contributor_tax_input_does_not_create_groups(): void {
-		$user = $this->create_user( 'contributor' );
-		wp_set_current_user( $user->ID );
-
-		wp_insert_post(
-			array(
-				'post_title' => 'Draft',
-				'tax_input'  => array( 'ef_usergroup' => array( 'Designers' ) ),
-			)
-		);
-
-		$this->assertNull( term_exists( 'Designers', 'ef_usergroup' ) );
-	}
-
-	/**
-	 * Data provider for assigning groups.
+	 * Data provider for assigning and listing groups.
 	 *
 	 * @return array<string, array<int, mixed>>
 	 */
 	public function data_assign_roles(): array {
 		return array(
-			'contributor' => array( 'contributor', false ),
-			'author'      => array( 'author', true ),
+			'contributor'   => array( 'contributor', false, false ),
+			'author'        => array( 'author', true, false ),
+			'editor'        => array( 'editor', true, false ),
+			'administrator' => array( 'administrator', true, true ),
 		);
 	}
 

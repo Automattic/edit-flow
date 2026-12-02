@@ -239,10 +239,6 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 			// Load the currently supported post types so we only register against those.
 			$supported_post_types = $this->get_post_types_for_module( $this->module );
 
-			// Subscribing user groups to a post has its own capability. Modules are independent,
-			// so use the filter rather than the notifications module, which may be disabled.
-			$edit_post_subscriptions_cap = apply_filters( 'ef_edit_post_subscriptions_cap', 'edit_post_subscriptions' );
-
 			// Use a taxonomy to manage relationships between posts and usergroups.
 			$args = array(
 				'public'       => false,
@@ -251,7 +247,7 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 					'manage_terms' => $this->manage_usergroups_cap,
 					'edit_terms'   => $this->manage_usergroups_cap,
 					'delete_terms' => $this->manage_usergroups_cap,
-					'assign_terms' => $edit_post_subscriptions_cap,
+					'assign_terms' => $this->manage_usergroups_cap,
 				),
 			);
 			register_taxonomy( self::taxonomy_key, $supported_post_types, $args );
