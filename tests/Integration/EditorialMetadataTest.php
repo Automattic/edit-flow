@@ -30,6 +30,17 @@ class EditorialMetadataTest extends TestCase {
 		self::delete_user( self::$admin_user_id );
 	}
 
+	protected function tearDown(): void {
+		// The REST server and post type controllers keep the post statuses that were registered
+		// when they were created, so don't pass these ones on to other test classes.
+		$GLOBALS['wp_rest_server'] = null;
+		foreach ( get_post_types( array(), 'objects' ) as $post_type ) {
+			$post_type->rest_controller = null;
+		}
+
+		parent::tearDown();
+	}
+
 	/**
 	 * Test that editorial metadata for date is saved
 	 */
