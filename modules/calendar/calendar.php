@@ -154,6 +154,12 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			add_action( 'wp_ajax_ef_calendar_ics_subscription', array( $this, 'handle_ics_subscription' ) );
 			add_action( 'wp_ajax_nopriv_ef_calendar_ics_subscription', array( $this, 'handle_ics_subscription' ) );
 
+			// A changed password retires the feed secret. Passwords change outside the admin and while
+			// logged out, so these sit above the capability check.
+			add_action( 'after_password_reset', array( $this, 'clear_ics_secret_after_password_reset' ) );
+			add_action( 'profile_update', array( $this, 'clear_ics_secret_on_profile_update' ), 10, 2 );
+			add_action( 'wp_set_password', array( $this, 'clear_ics_secret_on_set_password' ), 10, 3 );
+
 			// Check whether the user should have the ability to view the calendar.
 			$view_calendar_cap = 'ef_view_calendar';
 			$view_calendar_cap = apply_filters( 'ef_view_calendar_cap', $view_calendar_cap );
@@ -375,6 +381,58 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				$this->update_user_meta( $user_id, $meta_key, $secret );
 			}
 			return $secret;
+		}
+
+		/**
+		 * Clear a user's .ics feed secret. A new one is created when they next view Screen Options.
+		 *
+		 * User meta is shared across a multisite network, so this covers the user's feed on every site.
+		 *
+		 * @param int $user_id The user whose secret should be cleared.
+		 */
+		private function clear_user_ics_secret( $user_id ) {
+			$meta_key = self::usermeta_key_prefix . 'ics_secret';
+			if ( '' !== (string) $this->get_user_meta( $user_id, $meta_key, true ) ) {
+				$this->update_user_meta( $user_id, $meta_key, '' );
+			}
+		}
+
+		/**
+		 * Clear a user's .ics feed secret when they reset their password.
+		 *
+		 * @param WP_User $user The user whose password was reset.
+		 */
+		public function clear_ics_secret_after_password_reset( $user ) {
+			$this->clear_user_ics_secret( $user->ID );
+		}
+
+		/**
+		 * Clear a user's .ics feed secret when a profile update changes their password.
+		 *
+		 * @param int     $user_id       The updated user.
+		 * @param WP_User $old_user_data The user's data before the update.
+		 */
+		public function clear_ics_secret_on_profile_update( $user_id, $old_user_data ) {
+			if ( get_userdata( $user_id )->user_pass !== $old_user_data->user_pass ) {
+				$this->clear_user_ics_secret( $user_id );
+			}
+		}
+
+		/**
+		 * Clear a user's .ics feed secret when their password is set directly.
+		 *
+		 * WordPress also sets the unchanged password at login when it upgrades a hash, so a password
+		 * that matches the previous hash keeps the secret.
+		 *
+		 * @param string       $password      The plaintext password.
+		 * @param int          $user_id       The user whose password was set.
+		 * @param WP_User|null $old_user_data The user's data before the change. Not passed before WordPress 6.7.
+		 */
+		public function clear_ics_secret_on_set_password( $password, $user_id, $old_user_data = null ) {
+			if ( $old_user_data && wp_check_password( $password, $old_user_data->user_pass ) ) {
+				return;
+			}
+			$this->clear_user_ics_secret( $user_id );
 		}
 
 		/**

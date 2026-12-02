@@ -1,0 +1,226 @@
+<?php
+/**
+ * Calendar feed secret lifecycle integration tests.
+ *
+ * @package Automattic\EditFlow\Tests\Integration
+ */
+
+declare( strict_types=1 );
+
+namespace Automattic\EditFlow\Tests\Integration;
+
+use Yoast\WPTestUtils\WPIntegration\TestCase;
+
+/**
+ * @covers EF_Calendar
+ */
+class CalendarFeedSecretTest extends TestCase {
+
+	const SECRET_META_KEY = 'ef_calendar_ics_secret';
+	const SECRET          = 'original-secret-aaaaaaaaaaaaaaaa';
+
+	protected function setUp(): void {
+		parent::setUp();
+
+		global $edit_flow;
+		$edit_flow->calendar->install();
+
+		// Passwords can change while nobody is logged in.
+		wp_set_current_user( 0 );
+		$edit_flow->calendar->init();
+	}
+
+	protected function tearDown(): void {
+		// Changing a password emails the user.
+		reset_phpmailer_instance();
+
+		parent::tearDown();
+	}
+
+	/**
+	 * Resetting a password clears the secret.
+	 */
+	public function test_password_reset_clears_secret(): void {
+		$user_id = $this->create_user_with_secret( 'editor' );
+
+		reset_password( get_userdata( $user_id ), 'new-password' );
+
+		$this->assertSame( '', $this->get_secret( $user_id ) );
+	}
+
+	/**
+	 * The reset action alone clears the secret, as a site can replace wp_set_password().
+	 */
+	public function test_after_password_reset_action_clears_secret(): void {
+		$user_id = $this->create_user_with_secret( 'editor' );
+
+		do_action( 'after_password_reset', get_userdata( $user_id ), 'new-password' );
+
+		$this->assertSame( '', $this->get_secret( $user_id ) );
+	}
+
+	/**
+	 * Updating a user with a new password clears the secret.
+	 */
+	public function test_profile_update_with_new_password_clears_secret(): void {
+		$user_id = $this->create_user_with_secret( 'editor' );
+
+		wp_update_user(
+			array(
+				'ID'        => $user_id,
+				'user_pass' => 'new-password',
+			)
+		);
+
+		$this->assertSame( '', $this->get_secret( $user_id ) );
+	}
+
+	/**
+	 * Updating a user over REST with a new password clears the secret.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_rest_password_update_clears_secret(): void {
+		$user_id = $this->create_user_with_secret( 'contributor' );
+		wp_set_current_user( $user_id );
+
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/users/me' );
+		$request->set_param( 'password', 'new-password' );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( '', $this->get_secret( $user_id ) );
+	}
+
+	/**
+	 * Updating other profile fields keeps the secret.
+	 */
+	public function test_profile_update_without_password_keeps_secret(): void {
+		$user_id = $this->create_user_with_secret( 'editor' );
+
+		wp_update_user(
+			array(
+				'ID'           => $user_id,
+				'display_name' => 'New Name',
+			)
+		);
+
+		$this->assertSame( self::SECRET, $this->get_secret( $user_id ) );
+	}
+
+	/**
+	 * Setting a new password directly clears the secret.
+	 */
+	public function test_set_password_clears_secret(): void {
+		$user_id = $this->create_user_with_secret( 'editor' );
+
+		wp_set_password( 'new-password', $user_id );
+
+		$this->assertSame( '', $this->get_secret( $user_id ) );
+	}
+
+	/**
+	 * Rehashing an unchanged password, as WordPress does at login, keeps the secret.
+	 */
+	public function test_rehashing_unchanged_password_keeps_secret(): void {
+		if ( version_compare( get_bloginfo( 'version' ), '6.7', '<' ) ) {
+			$this->markTestSkipped( 'WordPress passes the previous user data from 6.7.' );
+		}
+
+		$user_id  = $this->create_user_with_secret( 'editor' );
+		$old_hash = get_userdata( $user_id )->user_pass;
+
+		wp_set_password( 'original-password', $user_id );
+
+		$this->assertNotSame( $old_hash, get_userdata( $user_id )->user_pass );
+		$this->assertSame( self::SECRET, $this->get_secret( $user_id ) );
+	}
+
+	/**
+	 * A password change leaves other users' secrets, and users without a secret, alone.
+	 */
+	public function test_password_change_only_affects_that_user(): void {
+		$user_id    = $this->create_user_with_secret( 'editor' );
+		$other_id   = $this->create_user_with_secret( 'editor' );
+		$without_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+
+		wp_set_password( 'new-password', $user_id );
+		wp_set_password( 'new-password', $without_id );
+
+		$this->assertSame( self::SECRET, $this->get_secret( $other_id ) );
+		$this->assertFalse( metadata_exists( 'user', $without_id, self::SECRET_META_KEY ) );
+	}
+
+	/**
+	 * A cleared secret is replaced the next time the user views Screen Options.
+	 */
+	public function test_cleared_secret_is_replaced_in_screen_options(): void {
+		$user_id = $this->create_user_with_secret( 'contributor' );
+		wp_set_password( 'new-password', $user_id );
+		wp_set_current_user( $user_id );
+
+		$output = $this->calendar()->generate_screen_options();
+
+		$secret = $this->get_secret( $user_id );
+		$this->assertSame( 32, strlen( $secret ) );
+		$this->assertStringContainsString( $secret, $output );
+	}
+
+	/**
+	 * A password changed on one site clears the secret for every site.
+	 */
+	public function test_password_change_clears_secret_for_every_site(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Requires multisite.' );
+		}
+
+		$user_id = $this->create_user_with_secret( 'editor' );
+		$blog_id = self::factory()->blog->create();
+
+		switch_to_blog( $blog_id );
+		wp_set_password( 'new-password', $user_id );
+		restore_current_blog();
+
+		$this->assertSame( '', $this->get_secret( $user_id ) );
+	}
+
+	/**
+	 * Get the calendar module.
+	 *
+	 * @return \EF_Calendar
+	 */
+	private function calendar(): \EF_Calendar {
+		global $edit_flow;
+
+		return $edit_flow->calendar;
+	}
+
+	/**
+	 * Create a user who already has a feed secret.
+	 *
+	 * @param string $role The user's role.
+	 * @return int The user ID.
+	 */
+	private function create_user_with_secret( string $role ): int {
+		$user_id = self::factory()->user->create(
+			array(
+				'role'      => $role,
+				'user_pass' => 'original-password',
+			)
+		);
+		update_user_meta( $user_id, self::SECRET_META_KEY, self::SECRET );
+
+		return $user_id;
+	}
+
+	/**
+	 * Get the secret stored for a user.
+	 *
+	 * @param int $user_id The user ID.
+	 * @return string The stored secret.
+	 */
+	private function get_secret( int $user_id ): string {
+		return (string) get_user_meta( $user_id, self::SECRET_META_KEY, true );
+	}
+}
