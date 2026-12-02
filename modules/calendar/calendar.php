@@ -1896,6 +1896,13 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 							$this->print_ajax_response( 'error', $this->module->messages['update-error'] );
 						}
 
+						// Only accept taxonomies the calendar displays (see get_post_information_fields()),
+						// and only from users who can assign their terms.
+						$taxonomy = get_taxonomy( $metadata_term );
+						if ( ! $taxonomy->public || ! $taxonomy->label || ! current_user_can( $taxonomy->cap->assign_terms ) ) {
+							$this->print_ajax_response( 'error', $this->module->messages['invalid-permissions'] );
+						}
+
 						// Resolve the submitted value(s) to EXISTING term IDs only. This endpoint
 						// must not create new terms: passing free-text names to wp_set_post_terms()
 						// would let any user who can edit a single post create arbitrary taxonomy

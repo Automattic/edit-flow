@@ -207,6 +207,13 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				'rewrite'               => false,
 				'public'                => false,
 				'show_ui'               => false,
+				// Followers are only set through this module, which checks its own capability.
+				'capabilities'          => [
+					'manage_terms' => 'manage_options',
+					'edit_terms'   => 'manage_options',
+					'delete_terms' => 'manage_options',
+					'assign_terms' => 'do_not_allow',
+				],
 			];
 			register_taxonomy( $this->following_users_taxonomy, $supported_post_types, $args );
 		}
