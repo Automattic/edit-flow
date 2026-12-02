@@ -1343,7 +1343,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			}
 
 			// Check to make sure the name is not restricted.
-			if ( $edit_flow->custom_status->is_restricted_status( strtolower( $status_name ) ) ) {
+			if ( $edit_flow->custom_status->is_restricted_status( $status_slug ) ) {
 				$change_error = new WP_Error( 'invalid', esc_html__( 'Status name is restricted. Please chose another name.', 'edit-flow' ) );
 				wp_die( esc_html( $change_error->get_error_message() ) );
 			}

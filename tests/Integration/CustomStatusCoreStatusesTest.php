@@ -18,6 +18,7 @@ use Yoast\WPTestUtils\WPIntegration\TestCase;
  * @covers EF_Custom_Status::register_custom_statuses
  * @covers EF_Custom_Status::get_custom_statuses
  * @covers EF_Custom_Status::is_restricted_status
+ * @covers EF_Custom_Status::ajax_inline_save_status
  */
 class CustomStatusCoreStatusesTest extends TestCase {
 
@@ -53,6 +54,7 @@ class CustomStatusCoreStatusesTest extends TestCase {
 		$wp_post_statuses = $this->post_statuses; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the original value.
 
 		$this->reset_module_cache();
+		unset( $_POST['inline_edit'], $_POST['status_id'], $_POST['name'] );
 
 		parent::tearDown();
 	}
@@ -172,6 +174,27 @@ class CustomStatusCoreStatusesTest extends TestCase {
 		$this->custom_status->register_custom_statuses();
 
 		$this->assertNull( get_post_status_object( 'pending' ) );
+	}
+
+	/**
+	 * Renaming a status inline checks the slug that will be saved, not only the name as typed.
+	 */
+	public function test_inline_save_refuses_a_name_whose_slug_is_restricted(): void {
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+		$pitch = $this->custom_status->get_custom_status_by( 'slug', 'pitch' );
+
+		$_POST['inline_edit'] = wp_create_nonce( 'custom-status-inline-edit-nonce' );
+		$_POST['status_id']   = $pitch->term_id;
+		$_POST['name']        = 'Auto Draft';
+
+		try {
+			$this->custom_status->ajax_inline_save_status();
+			$this->fail( 'The handler should have refused the name.' );
+		} catch ( \WPDieException $e ) {
+			$this->assertStringContainsString( 'restricted', $e->getMessage() );
+		}
+
+		$this->assertSame( 'pitch', get_term( $pitch->term_id )->slug );
 	}
 
 	/**
