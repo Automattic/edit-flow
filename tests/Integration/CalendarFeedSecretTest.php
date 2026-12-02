@@ -234,6 +234,72 @@ class CalendarFeedSecretTest extends TestCase {
 	}
 
 	/**
+	 * An administrator can regenerate the secrets of all users on the site.
+	 */
+	public function test_administrator_can_regenerate_all_secrets(): void {
+		$admin_id       = $this->create_user_with_secret( 'administrator' );
+		$editor_id      = $this->create_user_with_secret( 'editor' );
+		$contributor_id = $this->create_user_with_secret( 'contributor' );
+		wp_set_current_user( $admin_id );
+
+		$this->follow_link( $this->get_settings_field(), 'ef_calendar_regenerate_all_calendar_feed_secrets' );
+		$location = $this->get_redirect( 'handle_regenerate_all_calendar_feed_secrets' );
+
+		$this->assertSame( admin_url( 'admin.php?page=ef-calendar-settings&message=keys-regenerated' ), $location );
+		$this->assertSame( '', $this->get_secret( $admin_id ) );
+		$this->assertSame( '', $this->get_secret( $editor_id ) );
+		$this->assertSame( '', $this->get_secret( $contributor_id ) );
+	}
+
+	/**
+	 * Regenerating all secrets requires the capability to manage options.
+	 */
+	public function test_regenerate_all_requires_capability(): void {
+		$user_id = $this->create_user_with_secret( 'editor' );
+		wp_set_current_user( $user_id );
+		$_GET['action']   = 'ef_calendar_regenerate_all_calendar_feed_secrets';
+		$_GET['_wpnonce'] = wp_create_nonce( 'ef-regenerate-all-ics-keys' );
+
+		$this->assert_dies( 'handle_regenerate_all_calendar_feed_secrets' );
+
+		$this->assertSame( self::SECRET, $this->get_secret( $user_id ) );
+	}
+
+	/**
+	 * Regenerating all secrets requires its own nonce.
+	 */
+	public function test_regenerate_all_requires_its_own_nonce(): void {
+		$user_id = $this->create_user_with_secret( 'administrator' );
+		wp_set_current_user( $user_id );
+		$_GET['action']   = 'ef_calendar_regenerate_all_calendar_feed_secrets';
+		$_GET['_wpnonce'] = wp_create_nonce( 'ef-regenerate-ics-key' );
+
+		$this->assert_dies( 'handle_regenerate_all_calendar_feed_secrets' );
+
+		$this->assertSame( self::SECRET, $this->get_secret( $user_id ) );
+	}
+
+	/**
+	 * Regenerating all secrets on one site leaves users of other sites alone.
+	 */
+	public function test_regenerate_all_is_limited_to_site_users(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Requires multisite.' );
+		}
+
+		$admin_id = $this->create_user_with_secret( 'administrator' );
+		$other_id = $this->create_user_with_secret( 'editor' );
+		remove_user_from_blog( $other_id, get_current_blog_id() );
+		wp_set_current_user( $admin_id );
+
+		$this->follow_link( $this->get_settings_field(), 'ef_calendar_regenerate_all_calendar_feed_secrets' );
+		$this->get_redirect( 'handle_regenerate_all_calendar_feed_secrets' );
+
+		$this->assertSame( '', $this->get_secret( $admin_id ) );
+		$this->assertSame( self::SECRET, $this->get_secret( $other_id ) );
+	}
+
+	/**
 	 * A password changed on one site clears the secret for every site.
 	 */
 	public function test_password_change_clears_secret_for_every_site(): void {

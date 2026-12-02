@@ -129,6 +129,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 					/* translators: %s: URL to the published post */
 					'published-post-ajax' => __( "Updating the post date dynamically doesn't work for published content. Please <a href='%s'>edit the post</a>.", 'edit-flow' ),
 					'key-regenerated'     => __( 'Your iCal feed URL has been regenerated. Re-copy it from Screen Options on the Calendar.', 'edit-flow' ),
+					'keys-regenerated'    => __( 'The iCal feed URLs of all users on this site have been regenerated. Each user can re-copy theirs from Screen Options on the Calendar.', 'edit-flow' ),
 				),
 				'configure_page_cb'     => 'print_configure_view',
 				'configure_link_text'   => __( 'Calendar Options', 'edit-flow' ),
@@ -192,8 +193,9 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			// Update metadata.
 			add_action( 'wp_ajax_ef_calendar_update_metadata', array( $this, 'handle_ajax_update_metadata' ) );
 
-			// Action to regenerate the calendar feed secret.
+			// Actions to regenerate the calendar feed secrets.
 			add_action( 'admin_init', array( $this, 'handle_regenerate_calendar_feed_secret' ) );
+			add_action( 'admin_init', array( $this, 'handle_regenerate_all_calendar_feed_secrets' ) );
 
 			// Hacks to fix deficiencies in core.
 			add_action( 'pre_post_update', array( $this, 'fix_post_date_on_update_part_one' ), 10, 2 );
@@ -829,6 +831,37 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				$redirect_to = admin_url( 'index.php?page=' . $this->module->slug );
 			}
 			wp_safe_redirect( add_query_arg( 'message', 'key-regenerated', $redirect_to ) );
+			exit;
+		}
+
+		/**
+		 * Handle a request to regenerate the calendar feed secrets of all users on this site
+		 */
+		public function handle_regenerate_all_calendar_feed_secrets() {
+
+			if ( ! isset( $_GET['action'] ) || 'ef_calendar_regenerate_all_calendar_feed_secrets' !== $_GET['action'] ) {
+				return;
+			}
+
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_die( esc_html( $this->module->messages['invalid-permissions'] ) );
+			}
+
+			if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'ef-regenerate-all-ics-keys' ) ) {
+				wp_die( esc_html( $this->module->messages['nonce-failed'] ) );
+			}
+
+			$user_ids = get_users(
+				array(
+					'fields'   => 'ID',
+					'meta_key' => self::usermeta_key_prefix . 'ics_secret', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Only runs on an explicit administrator request.
+				)
+			);
+			foreach ( $user_ids as $user_id ) {
+				$this->clear_user_ics_secret( $user_id );
+			}
+
+			wp_safe_redirect( add_query_arg( 'message', 'keys-regenerated', admin_url( 'admin.php?page=' . $this->module->settings_slug ) ) );
 			exit;
 		}
 
@@ -1762,6 +1795,10 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 
 
 			echo '&nbsp;&nbsp;&nbsp;' . wp_kses_post( $this->get_regenerate_link() );
+
+			$regenerate_all_url = add_query_arg( 'action', 'ef_calendar_regenerate_all_calendar_feed_secrets', admin_url( 'index.php' ) );
+			$regenerate_all_url = wp_nonce_url( $regenerate_all_url, 'ef-regenerate-all-ics-keys' );
+			echo '&nbsp;&nbsp;&nbsp;<a href="' . esc_url( $regenerate_all_url ) . '">' . esc_html__( 'Regenerate calendar feed secrets for all users', 'edit-flow' ) . '</a>';
 		}
 
 		/**
