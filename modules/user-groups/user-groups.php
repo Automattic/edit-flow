@@ -1337,7 +1337,7 @@ if ( ! class_exists( 'EF_Usergroups_List_Table' ) ) {
 			) ) ) );
 
 			$output .= $this->row_actions( $actions, false );
-			$output .= '<div class="hidden" id="inline_' . $usergroup->term_id . '">';
+			$output .= '<div class="hidden" id="inline_' . (int) $usergroup->term_id . '">';
 			$output .= '<div class="name">' . esc_html( $usergroup->name ) . '</div>';
 			$output .= '<div class="description">' . esc_html( $usergroup->description ) . '</div>';
 			$output .= '</div>';

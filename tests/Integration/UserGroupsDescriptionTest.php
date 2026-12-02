@@ -181,6 +181,28 @@ class UserGroupsDescriptionTest extends TestCase {
 	}
 
 	/**
+	 * The list table outputs an integer ID when the group object is filtered.
+	 */
+	public function test_list_table_row_casts_filtered_term_id(): void {
+		global $edit_flow;
+
+		$term_id = $this->create_term( array(
+			'description' => '',
+			'user_ids'    => array(),
+		) );
+
+		add_filter( 'ef_usergroup_object', static function ( $usergroup ) use ( $term_id ) {
+			$usergroup->term_id = $term_id . ' <b>text</b>';
+			return $usergroup;
+		} );
+
+		$html = $this->render_row( $edit_flow->user_groups->get_usergroup_by( 'id', $term_id ) );
+
+		$this->assertStringContainsString( '<div class="hidden" id="inline_' . $term_id . '">', $html );
+		$this->assertStringNotContainsString( '<b>', $html );
+	}
+
+	/**
 	 * Render a user group's list table row.
 	 *
 	 * @param object $usergroup User group.
