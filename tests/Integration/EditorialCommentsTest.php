@@ -478,4 +478,71 @@ class EditorialCommentsTest extends TestCase {
 		$comment = get_comment( $comment_id );
 		$this->assertNull( $comment );
 	}
+
+	/**
+	 * Render one editorial comment as the Editorial Comments box does.
+	 *
+	 * @param \WP_Comment $comment The comment.
+	 * @return string The comment's HTML.
+	 */
+	private function render_comment( $comment ): string {
+		global $edit_flow;
+
+		ob_start();
+		$edit_flow->editorial_comments->the_comment( $comment, array(), 1 );
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Create an editorial comment by a user with a known name and email address.
+	 *
+	 * @return \WP_Comment The comment.
+	 */
+	private function create_comment_by_named_user() {
+		$user_id = self::factory()->user->create(
+			array(
+				'role'         => 'editor',
+				'display_name' => 'Erin Editor',
+				'user_email'   => 'erin@example.com',
+			)
+		);
+		$post_id = self::factory()->post->create();
+
+		return get_comment(
+			wp_insert_comment(
+				array(
+					'comment_post_ID'      => $post_id,
+					'comment_author'       => 'Erin Editor',
+					'comment_author_email' => 'erin@example.com',
+					'comment_content'      => 'Needs a better headline.',
+					'comment_type'         => EF_Editorial_Comments::comment_type,
+					'comment_approved'     => EF_Editorial_Comments::comment_type,
+					'user_id'              => $user_id,
+				)
+			)
+		);
+	}
+
+	/**
+	 * The author's name appears in the comment heading, without their email address.
+	 */
+	public function test_comment_heading_shows_author_name_without_email(): void {
+		$html = $this->render_comment( $this->create_comment_by_named_user() );
+
+		$this->assertStringContainsString( '<span class="comment-author">Erin Editor</span>', $html );
+		$this->assertStringNotContainsString( 'erin@example.com', $html );
+	}
+
+	/**
+	 * When a site opts in, the author's name in the heading links to their email address.
+	 */
+	public function test_comment_heading_links_author_name_to_email_when_enabled(): void {
+		add_filter( 'ef_editorial_comment_show_email_link', '__return_true' );
+
+		// Older WordPress versions obfuscate the address with HTML entities, so compare it decoded.
+		$html = html_entity_decode( $this->render_comment( $this->create_comment_by_named_user() ) );
+
+		$this->assertStringContainsString( '<span class="comment-author"><a href="mailto:erin@example.com">Erin Editor</a></span>', $html );
+		$this->assertSame( 1, substr_count( $html, 'mailto:' ), 'The email link should only appear in the heading.' );
+	}
 }
