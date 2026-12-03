@@ -686,7 +686,8 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 					// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Public feed validated by per-user secret; sanitized by sanitize_filter().
 					$value = $this->sanitize_filter( $filter, $_GET[ $filter ] );
 					if ( false !== $value ) {
-						$post_query_args[ $filter ] = $value;
+						// The calendar query reads the post type from 'post_type', as the calendar screen passes it.
+						$post_query_args[ 'cpt' === $filter ? 'post_type' : $filter ] = $value;
 					}
 				}
 			}
