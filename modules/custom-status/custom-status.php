@@ -1125,7 +1125,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				wp_die( esc_html__( 'Error updating post status.', 'edit-flow' ) );
 			}
 
-			$redirect_url = $this->get_link( [ 'message' => 'status-updated' ] );
+			$redirect_url = $this->get_link( [ 'message' => 'term-updated' ] );
 			// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- Admin page redirect with controlled URL.
 			wp_redirect( $redirect_url );
 			exit;
