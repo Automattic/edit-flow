@@ -245,9 +245,9 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 				return;
 			}
 
-			$notification = get_comment_meta( $comment_id, 'notification_list', true );
+			$notification = $this->get_notified_list( $comment_id );
 
-			if ( empty( $notification ) ) {
+			if ( '' === $notification ) {
 				$message = esc_html__( 'No users or groups were notified.', 'edit-flow' );
 			} else {
 				/* translators: %s: list of notified users and groups */
@@ -256,6 +256,75 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- It's already been escaped above
 			echo '<p class="ef-notification-meta">' . $message . '</p>';
+		}
+
+		/**
+		 * Get the users and user groups following a post who will be notified of a new comment.
+		 *
+		 * Matches the "will be notified" list in the comment form: followers who can be
+		 * notified and have an email address, other than the commenter, and followed user groups.
+		 *
+		 * @param int $post_id The post ID.
+		 * @return array{users: int[], usergroups: int[]} User IDs and user group term IDs.
+		 */
+		private function get_notified_ids( $post_id ) {
+			global $edit_flow;
+
+			$users = [];
+			foreach ( (array) $edit_flow->notifications->get_following_users( $post_id, 'id' ) as $user_id ) {
+				$user = get_userdata( (int) $user_id );
+				if ( $user && $user->user_email && get_current_user_id() !== $user->ID && $edit_flow->notifications->user_can_be_notified( $user, $post_id ) ) {
+					$users[] = $user->ID;
+				}
+			}
+
+			$usergroups = [];
+			if ( $this->module_enabled( 'user_groups' ) ) {
+				$usergroups = array_map( 'intval', (array) $edit_flow->notifications->get_following_usergroups( $post_id, 'ids' ) );
+			}
+
+			return [
+				'users'      => $users,
+				'usergroups' => $usergroups,
+			];
+		}
+
+		/**
+		 * Get the list of users and user groups notified of a comment, in the current locale.
+		 *
+		 * Names are looked up and joined when shown, so each reader sees the list in
+		 * their own language. Older comments kept the list as the commenter's
+		 * text, which is returned as it is.
+		 *
+		 * @param int $comment_id The comment ID.
+		 * @return string The list, such as "Ann, Bob and Editors", or an empty string.
+		 */
+		public function get_notified_list( $comment_id ) {
+			global $edit_flow;
+
+			$notified = get_comment_meta( $comment_id, 'notified', true );
+			if ( ! is_array( $notified ) ) {
+				return (string) get_comment_meta( $comment_id, 'notification_list', true );
+			}
+
+			$names = [];
+			foreach ( (array) ( $notified['users'] ?? [] ) as $user_id ) {
+				$user = get_userdata( (int) $user_id );
+				if ( $user ) {
+					$names[] = $user->display_name;
+				}
+			}
+			if ( $this->module_enabled( 'user_groups' ) ) {
+				foreach ( (array) ( $notified['usergroups'] ?? [] ) as $usergroup_id ) {
+					$usergroup = $edit_flow->user_groups->get_usergroup_by( 'id', (int) $usergroup_id );
+					if ( $usergroup ) {
+						$names[] = $usergroup->name;
+					}
+				}
+			}
+
+			// wp_sprintf_l() joins the names with core's translated separators.
+			return wp_sprintf( '%l', $names );
 		}
 
 		/**
@@ -451,10 +520,9 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 				// Save the list of notified users/usergroups.
 				/** This filter is documented in modules/editorial-comments/editorial-comments.php */
 				if ( $this->module_enabled( 'notifications' ) && apply_filters( 'ef_editorial_comments_show_notified_users', true ) ) {
-					$notification = isset( $_POST['notification'] ) ? sanitize_text_field( $_POST['notification'] ) : '';
-
-					if ( ! empty( $notification ) && __( 'No one will be notified.', 'edit-flow' ) !== $notification ) {
-						add_comment_meta( $comment_id, 'notification_list', $notification );
+					$notified = $this->get_notified_ids( $post_id );
+					if ( $notified['users'] || $notified['usergroups'] ) {
+						add_comment_meta( $comment_id, 'notified', $notified );
 					}
 				}
 

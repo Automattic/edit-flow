@@ -88,6 +88,77 @@ class EditorialCommentsAjaxTest extends AjaxTestCase {
 	}
 
 	/**
+	 * The server records who was notified, ignoring what the browser sends, and each
+	 * reader sees the list joined in their own language.
+	 */
+	public function test_insert_comment_records_who_was_notified(): void {
+		global $edit_flow, $current_user, $user_ID;
+
+		$author_id = $this->factory->user->create( array( 'role' => 'author' ) );
+		$ann_id    = $this->factory->user->create( array(
+			'role'         => 'editor',
+			'display_name' => 'Ann Editor',
+		) );
+		$bob_id    = $this->factory->user->create( array(
+			'role'         => 'editor',
+			'display_name' => 'Bob Editor',
+		) );
+		$post      = $this->factory->post->create_and_get( array( 'post_author' => $author_id ) );
+		$edit_flow->notifications->follow_post_user( $post, array( $author_id, $ann_id, $bob_id ) );
+		$usergroup = $edit_flow->user_groups->add_usergroup( array( 'name' => 'Copy Desk' ) );
+		$edit_flow->notifications->follow_post_usergroups( $post, array( (int) $usergroup->term_id ) );
+
+		wp_set_current_user( $author_id );
+		$current_user = wp_get_current_user();
+		$user_ID      = $author_id;
+
+		$_POST['_nonce']       = wp_create_nonce( 'ef-insert-editorial-comment-' . $post->ID );
+		$_POST['post_id']      = $post->ID;
+		$_POST['parent']       = 0;
+		$_POST['content']      = 'Please check the second paragraph.';
+		$_POST['notification'] = 'The whole newsroom';
+
+		try {
+			$this->_handleAjax( 'editflow_ajax_insert_comment' );
+		} catch ( WPAjaxDieContinueException $e ) {
+			unset( $e );
+		}
+		$this->assertSame( 1, preg_match( '/<comment id=\'(\d+)\'/', $this->_last_response, $matches ) );
+		$comment_id = (int) $matches[1];
+
+		// The commenter isn't listed; followers and the followed group are.
+		$this->assertSame(
+			array(
+				'users'      => array( $ann_id, $bob_id ),
+				'usergroups' => array( (int) $usergroup->term_id ),
+			),
+			get_comment_meta( $comment_id, 'notified', true )
+		);
+		$this->assertSame( '', get_comment_meta( $comment_id, 'notification_list', true ) );
+		$this->assertSame( 'Ann Editor, Bob Editor, and Copy Desk', $edit_flow->editorial_comments->get_notified_list( $comment_id ) );
+
+		add_filter(
+			'gettext',
+			static function ( $translation, $text, $domain ) {
+				return ( 'default' === $domain && '%1$s, and %2$s' === $text ) ? '%1$s und %2$s' : $translation;
+			},
+			10,
+			3
+		);
+		$this->assertSame( 'Ann Editor, Bob Editor und Copy Desk', $edit_flow->editorial_comments->get_notified_list( $comment_id ) );
+	}
+
+	public function test_notified_list_falls_back_to_the_text_saved_by_older_versions(): void {
+		global $edit_flow;
+
+		$post_id    = $this->factory->post->create();
+		$comment_id = $this->factory->comment->create( array( 'comment_post_ID' => $post_id ) );
+		add_comment_meta( $comment_id, 'notification_list', 'Ann Editor and Copy Desk.' );
+
+		$this->assertSame( 'Ann Editor and Copy Desk.', $edit_flow->editorial_comments->get_notified_list( $comment_id ) );
+	}
+
+	/**
 	 * Test: Insert comment fails with invalid nonce
 	 */
 	public function test_insert_comment_invalid_nonce(): void {

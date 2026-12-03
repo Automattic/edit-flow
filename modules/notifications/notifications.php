@@ -1082,7 +1082,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 
 			// Fetch the text list of people who were notified from comment meta.
 			// @see EF_Editorial_Comments->maybe_output_comment_meta().
-			$notification_list = get_comment_meta( $comment->comment_ID, 'notification_list', true );
+			$notification_list = EditFlow()->editorial_comments->get_notified_list( $comment->comment_ID );
 
 			$blogname = get_option( 'blogname' );
 
