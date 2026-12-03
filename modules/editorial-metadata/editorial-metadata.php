@@ -1156,8 +1156,8 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 					}
 
 					// All day vs. day and time.
-					$date = date( get_option( 'date_format' ), $timestamp );
-					$time = date( get_option( 'time_format' ), $timestamp );
+					$date = date_i18n( get_option( 'date_format' ), $timestamp );
+					$time = date_i18n( get_option( 'time_format' ), $timestamp );
 					if ( '0000' == date( 'Hi', $timestamp ) ) {
 						$pm_value = $date;
 					} else {
@@ -2126,9 +2126,12 @@ class EF_Editorial_Metadata_List_Table extends WP_List_Table {
 
 		switch ( $column_name ) {
 			case 'position':
-			case 'type':
 			case 'description':
 				return esc_html( $item->$column_name );
+			case 'type':
+				global $edit_flow;
+				$types = $edit_flow->editorial_metadata->get_supported_metadata_types();
+				return esc_html( $types[ $item->type ] ?? $item->type );
 			case 'viewable':
 				if ( $item->viewable ) {
 					return __( 'Yes', 'edit-flow' );

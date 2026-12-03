@@ -36,6 +36,23 @@ class TranslationsTest extends TestCase {
 		parent::tearDown();
 	}
 
+	/**
+	 * Translate a string in the edit-flow domain for the rest of the test.
+	 *
+	 * @param string $original    The English string.
+	 * @param string $translation The translation to return.
+	 */
+	private function translate( string $original, string $translation ): void {
+		add_filter(
+			'gettext',
+			static function ( $text, $untranslated, $domain ) use ( $original, $translation ) {
+				return ( 'edit-flow' === $domain && $original === $untranslated ) ? $translation : $text;
+			},
+			10,
+			3
+		);
+	}
+
 	public function test_calendar_react_script_and_style_are_registered_for_translations_and_rtl(): void {
 		global $edit_flow, $pagenow;
 
@@ -64,5 +81,26 @@ class TranslationsTest extends TestCase {
 
 		$this->assertSame( 'edit-flow', wp_scripts()->registered['edit-flow-block-custom-status-script']->textdomain );
 		$this->assertSame( 'replace', wp_styles()->get_data( 'edit-flow-block-custom-status-styles', 'rtl' ) );
+	}
+
+	public function test_calendar_checkbox_editor_preselects_no_on_a_translated_site(): void {
+		global $edit_flow;
+
+		$this->translate( 'No', 'Nein' );
+		$this->translate( 'Yes', 'Ja' );
+
+		// The calendar passes the translated display value of an unchecked checkbox.
+		$html = $edit_flow->calendar->get_editable_html( 'checkbox', __( 'No', 'edit-flow' ) );
+
+		$this->assertStringStartsWith( '<select class="metadata-edit"><option value="0">Nein</option>', $html );
+	}
+
+	public function test_editorial_metadata_type_column_shows_the_translated_type(): void {
+		set_current_screen( 'edit-post' );
+		$this->translate( 'Checkbox', 'Kontrollkästchen' );
+
+		$table = new \EF_Editorial_Metadata_List_Table();
+
+		$this->assertSame( 'Kontrollkästchen', $table->column_default( (object) array( 'type' => 'checkbox' ), 'type' ) );
 	}
 }

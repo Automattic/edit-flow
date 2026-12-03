@@ -334,8 +334,7 @@ if ( ! class_exists( 'EF_Settings' ) ) {
 						if ( 'off' == $mod_data->options->enabled ) {
 							echo ' hidden" style="display:none;';
 						}
-						// phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- Dynamic configure link text.
-						echo '">' . esc_html__( $mod_data->configure_link_text, 'edit-flow' ) . '</a>';
+						echo '">' . esc_html( $mod_data->configure_link_text ) . '</a>';
 					}
 					echo '<input type="submit" class="button-primary button enable-disable-edit-flow-module"';
 					if ( 'on' == $mod_data->options->enabled ) {

@@ -66,7 +66,7 @@ global $edit_flow;
 								$count = $this->get_post_count_for_status( $custom_status->slug );
 								?>
 								<option value="<?php echo esc_attr( $custom_status->slug ); ?>">
-									<?php echo esc_html( $custom_status->name ); ?> (<?php echo esc_html( $count ); ?>)
+									<?php echo esc_html( $custom_status->name ); ?> (<?php echo esc_html( number_format_i18n( $count ) ); ?>)
 								</option>
 							<?php endforeach; ?>
 						</optgroup>
@@ -76,7 +76,7 @@ global $edit_flow;
 								$count = $this->get_post_count_for_status( $slug );
 								?>
 								<option value="<?php echo esc_attr( $slug ); ?>">
-									<?php echo esc_html( $label ); ?> (<?php echo esc_html( $count ); ?>)
+									<?php echo esc_html( $label ); ?> (<?php echo esc_html( number_format_i18n( $count ) ); ?>)
 								</option>
 							<?php endforeach; ?>
 						</optgroup>

@@ -227,7 +227,7 @@
 		, activeTabClass: 'active'
 		
 		, inputClass: 'list-filterizer-search'
-		, inputPlaceholder: 'Search...'
+		, inputPlaceholder: window.__i18n_jquery_filterizer.search || 'Search...'
 		, inputPlaceholderClass: 'input-placeholder'
 		, inputAttrs: {}
 		

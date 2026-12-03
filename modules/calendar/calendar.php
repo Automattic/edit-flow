@@ -372,7 +372,12 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				}
 				wp_enqueue_script( 'edit-flow-calendar-js', $this->module_url . 'lib/calendar.js', $js_libraries, EDIT_FLOW_VERSION, true );
 
-				$ef_cal_js_params = array( 'can_add_posts' => current_user_can( $this->create_post_cap ) ? 'true' : 'false' );
+				$ef_cal_js_params = array(
+					'can_add_posts'         => current_user_can( $this->create_post_cap ) ? 'true' : 'false',
+					'error_saving_metadata' => __( 'Error saving metadata.', 'edit-flow' ),
+					/* translators: %s: error message */
+					'error_message'         => __( 'Error: %s', 'edit-flow' ),
+				);
 				wp_localize_script( 'edit-flow-calendar-js', 'ef_calendar_params', $ef_cal_js_params );
 
 				wp_add_inline_script(
@@ -1106,7 +1111,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				if ( isset( $_GET['trashed'] ) && (int) $_GET['trashed'] ) {
 					$trashed_count = (int) $_GET['trashed'];
 					/* translators: %d: number of posts trashed */
-					echo esc_html( sprintf( _n( '%d post moved to the trash.', '%d posts moved to the trash.', $trashed_count, 'edit-flow' ), number_format_i18n( $trashed_count ) ) );
+					echo esc_html( sprintf( _n( '%d post moved to the trash.', '%d posts moved to the trash.', $trashed_count, 'edit-flow' ), $trashed_count ) );
 
 					// Only build an Undo link from strictly-numeric ids; a
 					// user-crafted value must not be able to inject extra
@@ -1133,7 +1138,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				if ( isset( $_GET['untrashed'] ) && (int) $_GET['untrashed'] ) {
 					$untrashed_count = (int) $_GET['untrashed'];
 					/* translators: %d: number of posts restored */
-					echo esc_html( sprintf( _n( '%d post restored from the Trash.', '%d posts restored from the Trash.', $untrashed_count, 'edit-flow' ), number_format_i18n( $untrashed_count ) ) );
+					echo esc_html( sprintf( _n( '%d post restored from the Trash.', '%d posts restored from the Trash.', $untrashed_count, 'edit-flow' ), $untrashed_count ) );
 					unset( $_GET['untrashed'] );
 				}
 				echo '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -1320,12 +1325,12 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 						?>
 					</ul>
 						<?php if ( $this->hidden ) : ?>
-						<a class="show-more" href="#"><?php /* translators: %d = number of posts to show */ printf( esc_html__( 'Show %d more', 'edit-flow' ), absint( $this->hidden ) ); ?></a>
+						<a class="show-more" href="#"><?php /* translators: %s: number of posts to show */ printf( esc_html( _n( 'Show %s more', 'Show %s more', absint( $this->hidden ), 'edit-flow' ) ), esc_html( number_format_i18n( absint( $this->hidden ) ) ) ); ?></a>
 					<?php endif; ?>
 
 						<?php
 						if ( current_user_can( $this->create_post_cap ) ) :
-							$date_formatted = date( 'D, M jS, Y', strtotime( $week_single_date ) );
+							$date_formatted = date_i18n( get_option( 'date_format' ), strtotime( $week_single_date ) );
 							?>
 
 						<form method="POST" class="post-insert-dialog">
@@ -1601,10 +1606,11 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				case 'checkbox':
 					$output = '<select class="metadata-edit">';
 
-					if ( 'No' == $value ) {
-						$output .= '<option value="0">No</option><option value="1">Yes</option>';
+					// $value is the translated display value from EF_Editorial_Metadata::get_editorial_metadata_value_output().
+					if ( __( 'No', 'edit-flow' ) === $value ) {
+						$output .= '<option value="0">' . esc_html__( 'No', 'edit-flow' ) . '</option><option value="1">' . esc_html__( 'Yes', 'edit-flow' ) . '</option>';
 					} else {
-						$output .= '<option value="1">Yes</option><option value="0">No</option>';
+						$output .= '<option value="1">' . esc_html__( 'Yes', 'edit-flow' ) . '</option><option value="0">' . esc_html__( 'No', 'edit-flow' ) . '</option>';
 					}
 
 					$output .= '</select>';
@@ -2158,7 +2164,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			$post_title = isset( $_POST['ef_insert_title'] ) ? sanitize_text_field( $_POST['ef_insert_title'] ) : null;
 
 			if ( ! $post_title ) {
-				$post_title = esc_html__( 'Untitled', 'edit-flow' );
+				$post_title = __( 'Untitled', 'edit-flow' );
 			}
 
 			$post_date = sanitize_text_field( $_POST['ef_insert_date'] );

@@ -460,6 +460,7 @@ class edit_flow {
 			array(
 				'all'      => esc_html__( 'All', 'edit-flow' ),
 				'selected' => esc_html__( 'Selected', 'edit-flow' ),
+				'search'   => esc_html__( 'Search…', 'edit-flow' ),
 			)
 		);
 	}

@@ -115,6 +115,28 @@ class NotificationsEmailBodyTest extends TestCase {
 	}
 
 	/**
+	 * @covers EF_Notifications::notification_status_change
+	 */
+	public function test_new_post_email_translates_the_old_status(): void {
+		global $edit_flow;
+
+		add_filter(
+			'gettext_with_context',
+			static function ( $text, $untranslated, $context, $domain ) {
+				return ( 'edit-flow' === $domain && 'New' === $untranslated && 'post status' === $context ) ? 'Nuevo' : $text;
+			},
+			10,
+			4
+		);
+
+		$post = $this->create_followed_post( 'contributor', 'draft' );
+		$edit_flow->notifications->notification_status_change( 'draft', 'new', $post );
+		$email = $this->get_email_to_author();
+
+		$this->assertStringContainsString( 'Nuevo => ', $email->body );
+	}
+
+	/**
 	 * @dataProvider data_status_changes
 	 *
 	 * @covers EF_Notifications::notification_status_change

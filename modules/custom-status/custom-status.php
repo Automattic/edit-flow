@@ -361,7 +361,8 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 					'no_change' => esc_html__( '&mdash; No Change &mdash;', 'edit-flow' ),
 					'published' => esc_html__( 'Published', 'edit-flow' ),
 					'private'   => esc_html__( 'Private', 'edit-flow' ),
-					'save_as'   => esc_html__( 'Save as', 'edit-flow' ),
+					/* translators: %s: post status name */
+					'save_as'   => esc_html__( 'Save as %s', 'edit-flow' ),
 					'save'      => esc_html__( 'Save', 'edit-flow' ),
 					'edit'      => esc_html__( 'Edit', 'edit-flow' ),
 					'ok'        => esc_html__( 'OK', 'edit-flow' ),
@@ -706,7 +707,8 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 
 				return $result;
 			} else {
-				return new WP_Error( 'restricted', __( 'Restricted status ', 'edit-flow' ) . '(' . $this->get_custom_status_by( 'id', $status_id )->name . ')' );
+				/* translators: %s: status name */
+				return new WP_Error( 'restricted', sprintf( __( 'Restricted status (%s)', 'edit-flow' ), $this->get_custom_status_by( 'id', $status_id )->name ) );
 			}
 		}
 
@@ -1174,7 +1176,8 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 
 			$return = $this->delete_custom_status( $term_id );
 			if ( is_wp_error( $return ) ) {
-				wp_die( esc_html( __( 'Could not delete the status: ', 'edit-flow' ) . $return->get_error_message() ) );
+				/* translators: %s: error message */
+				wp_die( esc_html( sprintf( __( 'Could not delete the status: %s', 'edit-flow' ), $return->get_error_message() ) ) );
 			}
 
 			$redirect_url = $this->get_link( [ 'message' => 'status-deleted' ] );
@@ -2371,13 +2374,20 @@ class EF_Custom_Status_List_Table extends WP_List_Table {
 			$posts       = wp_count_posts( $column_name );
 			$post_status = $item->slug;
 			// To avoid error notices when changing the name of non-standard statuses.
-			$post_count = isset( $posts->$post_status ) ? $posts->$post_status : 0;
-			$output     = sprintf(
-				'<a title="See all %1$ss saved as \'%2$s\'" href="%3$s">%4$s</a>',
-				esc_attr( $column_name ),
-				esc_attr( $item->name ),
+			$post_count    = isset( $posts->$post_status ) ? $posts->$post_status : 0;
+			$post_type_obj = get_post_type_object( $column_name );
+			$output        = sprintf(
+				'<a title="%1$s" href="%2$s">%3$s</a>',
+				esc_attr(
+					sprintf(
+						/* translators: 1: post type plural name, 2: status name */
+						__( 'See all %1$s saved as “%2$s”', 'edit-flow' ),
+						$post_type_obj ? $post_type_obj->labels->name : $column_name,
+						$item->name
+					)
+				),
 				esc_url( $edit_flow->helpers->filter_posts_link( $item->slug, $column_name ) ),
-				esc_html( $post_count )
+				esc_html( number_format_i18n( $post_count ) )
 			);
 			return $output;
 		}

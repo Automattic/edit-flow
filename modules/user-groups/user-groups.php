@@ -1404,7 +1404,7 @@ if ( ! class_exists( 'EF_Usergroups_List_Table' ) ) {
 			return '<a href="' . esc_url( $edit_flow->user_groups->get_link( array(
 				'action'       => 'edit-usergroup',
 				'usergroup-id' => $usergroup->term_id,
-			) ) ) . '">' . count( $usergroup->user_ids ) . '</a>';
+			) ) ) . '">' . esc_html( number_format_i18n( count( $usergroup->user_ids ) ) ) . '</a>';
 		}
 
 		/**

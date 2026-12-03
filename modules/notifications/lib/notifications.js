@@ -103,7 +103,7 @@ jQuery( document ).ready( function ( $ ) {
 				error( r ) {
 					$( '#ef-post_following_users_box' )
 						.prev()
-						.append( ' <p class="error">There was an error. Please reload the page.</p>' );
+						.append( $( '<p class="error"></p>' ).text( localization.error_reload ) );
 				},
 			} );
 		}
