@@ -16,7 +16,14 @@ class StoryBudgetTest extends TestCase {
 	protected static $admin_user_id;
 
 	public static function wpSetUpBeforeClass( $factory ) {
+		global $edit_flow;
+
 		self::$admin_user_id = $factory->user->create( array( 'role' => 'administrator' ) );
+
+		// Seed the default custom statuses, rather than relying on an earlier test class
+		// having left them in the module's in-memory cache.
+		$edit_flow->custom_status->install();
+		$edit_flow->custom_status->init();
 	}
 
 	public static function wpTearDownAfterClass() {
@@ -276,5 +283,178 @@ class StoryBudgetTest extends TestCase {
 
 		$this->assertStringContainsString( '&amp;', $output, 'The display name should be HTML-escaped at output.' );
 		$this->assertStringNotContainsString( '<evil>', $output, 'Raw markup must not survive into the author column.' );
+	}
+
+	/**
+	 * The first status in the list must not be dropped: Draft with custom statuses
+	 * turned off, or the first custom status with them on.
+	 */
+	public function test_budget_post_stati_keep_the_first_status(): void {
+		global $edit_flow;
+
+		$first_custom_status = array_values( $edit_flow->custom_status->get_custom_statuses() )[0]->slug;
+		$this->assertContains( $first_custom_status, wp_list_pluck( $edit_flow->story_budget->get_budget_post_stati(), 'name' ) );
+
+		$options          = $edit_flow->custom_status->module->options;
+		$original_enabled = $options->enabled;
+		$options->enabled = 'off';
+
+		try {
+			$statuses = wp_list_pluck( $edit_flow->story_budget->get_budget_post_stati(), 'name' );
+		} finally {
+			$options->enabled = $original_enabled;
+		}
+
+		$this->assertContains( 'draft', $statuses );
+		$this->assertContains( 'pending', $statuses );
+		$this->assertContains( 'future', $statuses );
+		$this->assertContains( 'publish', $statuses );
+	}
+
+	/**
+	 * A range of N days shows posts from the start date and the N - 1 days after
+	 * it, and nothing from the day after that.
+	 */
+	public function test_get_posts_for_term_covers_exactly_the_number_of_days(): void {
+		global $edit_flow;
+		$story_budget = $edit_flow->story_budget;
+
+		$cat_id = self::factory()->category->create( array( 'name' => 'Range Cat' ) );
+		$term   = get_term( $cat_id, 'category' );
+
+		$first_day = self::factory()->post->create( array(
+			'post_date'     => '2030-03-01 09:00:00',
+			'post_category' => array( $cat_id ),
+			'post_status'   => 'future',
+		) );
+		$last_day  = self::factory()->post->create( array(
+			'post_date'     => '2030-03-03 18:00:00',
+			'post_category' => array( $cat_id ),
+			'post_status'   => 'future',
+		) );
+		$day_after = self::factory()->post->create( array(
+			'post_date'     => '2030-03-04 09:00:00',
+			'post_category' => array( $cat_id ),
+			'post_status'   => 'future',
+		) );
+
+		wp_set_current_user( self::$admin_user_id );
+		$story_budget->taxonomy_used = 'category';
+		$story_budget->user_filters  = array(
+			'post_status' => 'future',
+			'cat'         => '',
+			'author'      => '',
+			'start_date'  => '2030-03-01',
+			'number_days' => 3,
+		);
+
+		$ids = wp_list_pluck( $story_budget->get_posts_for_term( $term, $story_budget->user_filters ), 'ID' );
+
+		$this->assertContains( $first_day, $ids );
+		$this->assertContains( $last_day, $ids );
+		$this->assertNotContains( $day_after, $ids, 'A 3 day range starting on 1 March ends on 3 March.' );
+	}
+
+	/**
+	 * The Last Modified column shows how long ago the post was last modified, not
+	 * how long ago it was dated.
+	 */
+	public function test_last_modified_column_uses_the_modified_date(): void {
+		global $edit_flow, $wpdb;
+
+		$post_id = self::factory()->post->create( array( 'post_date' => '2020-01-01 12:00:00' ) );
+		$wpdb->update(
+			$wpdb->posts,
+			array(
+				'post_modified'     => get_date_from_gmt( gmdate( 'Y-m-d H:i:s', time() - 3 * HOUR_IN_SECONDS ) ),
+				'post_modified_gmt' => gmdate( 'Y-m-d H:i:s', time() - 3 * HOUR_IN_SECONDS ),
+			),
+			array( 'ID' => $post_id )
+		);
+		clean_post_cache( $post_id );
+
+		$output = $edit_flow->story_budget->term_column_default( get_post( $post_id ), 'post_modified', null );
+
+		$this->assertSame( '3 hours ago', $output );
+	}
+
+	/**
+	 * With a taxonomy other than categories, choosing a term in the filter shows
+	 * that term's box, with its posts.
+	 */
+	public function test_term_filter_works_for_other_taxonomies(): void {
+		global $edit_flow;
+		$story_budget = $edit_flow->story_budget;
+
+		register_taxonomy( 'ef_test_desk', 'post', array( 'hierarchical' => true ) );
+		$sports   = self::factory()->term->create( array(
+			'taxonomy' => 'ef_test_desk',
+			'name'     => 'Sports',
+		) );
+		$politics = self::factory()->term->create( array(
+			'taxonomy' => 'ef_test_desk',
+			'name'     => 'Politics',
+		) );
+		$post_id  = self::factory()->post->create( array(
+			'post_status' => 'draft',
+			'post_date'   => gmdate( 'Y-m-d H:i:s' ),
+		) );
+		wp_set_object_terms( $post_id, $sports, 'ef_test_desk' );
+
+		wp_set_current_user( self::$admin_user_id );
+		$original_taxonomy           = $story_budget->taxonomy_used;
+		$story_budget->taxonomy_used = 'ef_test_desk';
+		$story_budget->user_filters  = array(
+			'post_status' => 'draft',
+			'cat'         => (string) $sports,
+			'author'      => '',
+			'start_date'  => gmdate( 'Y-m-d', strtotime( '-1 day' ) ),
+			'number_days' => 5,
+		);
+
+		try {
+			$terms = $story_budget->get_terms_to_show();
+			$ids   = wp_list_pluck( $story_budget->get_posts_for_term( get_term( $sports ), $story_budget->user_filters ), 'ID' );
+		} finally {
+			$story_budget->taxonomy_used = $original_taxonomy;
+			unregister_taxonomy( 'ef_test_desk' );
+		}
+
+		$this->assertSame( array( $sports ), wp_list_pluck( $terms, 'term_id' ), 'Only the chosen term should get a box.' );
+		$this->assertNotContains( $politics, wp_list_pluck( $terms, 'term_id' ) );
+		$this->assertSame( array( $post_id ), $ids, "The chosen term's box should list its post." );
+	}
+
+	/**
+	 * Each term section lists all its posts without pagination, so the query must not
+	 * ask MySQL to count rows.
+	 */
+	public function test_get_posts_for_term_skips_found_rows() {
+		global $edit_flow;
+		$story_budget = $edit_flow->story_budget;
+
+		wp_set_current_user( self::$admin_user_id );
+		$term = get_term( self::factory()->category->create(), 'category' );
+
+		$story_budget->taxonomy_used = 'category';
+		$story_budget->user_filters  = array(
+			'post_status' => 'draft',
+			'cat'         => '',
+			'author'      => '',
+			'start_date'  => gmdate( 'Y-m-d' ),
+			'number_days' => 10,
+		);
+
+		$sql     = array();
+		$capture = function ( $request ) use ( &$sql ) {
+			$sql[] = $request;
+			return $request;
+		};
+		add_filter( 'posts_request', $capture );
+		$story_budget->get_posts_for_term( $term, $story_budget->user_filters );
+		remove_filter( 'posts_request', $capture );
+
+		$this->assertNotEmpty( $sql );
+		$this->assertStringNotContainsString( 'SQL_CALC_FOUND_ROWS', implode( "\n", $sql ) );
 	}
 }

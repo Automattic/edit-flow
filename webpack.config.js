@@ -4,11 +4,16 @@ const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extrac
 
 // The calendar-react entry needs @wordpress packages bundled (not externalized)
 // because the calendar page loads outside the block editor context where these
-// globals aren't guaranteed to be available. This includes all @wordpress packages
-// and their transitive dependencies (like react/jsx-runtime used by the automatic
-// JSX transform).
+// globals aren't guaranteed to be available. This includes the @wordpress packages
+// (except @wordpress/i18n) and their transitive dependencies (like react/jsx-runtime
+// used by the automatic JSX transform).
 const shouldBundleRequest = ( request ) => {
-	// Bundle all @wordpress packages
+	// Keep @wordpress/i18n external (wp-i18n is available on every admin page) so the
+	// bundle shares the locale data that wp_set_script_translations() loads.
+	if ( request === '@wordpress/i18n' ) {
+		return false;
+	}
+	// Bundle all other @wordpress packages
 	if ( request.startsWith( '@wordpress/' ) ) {
 		return true;
 	}

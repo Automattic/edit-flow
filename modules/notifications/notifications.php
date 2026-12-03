@@ -56,7 +56,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			$args             = [
 				'title'                 => __( 'Notifications', 'edit-flow' ),
 				'short_description'     => __( 'Update your team of important changes to your content.', 'edit-flow' ),
-				'extended_description'  => __( 'With email notifications, you can keep everyone updated about what’s happening with a given content. Each status change or editorial comment sends out an email notification to users subscribed to a post. User groups can be used to manage who receives notifications on what. With webhook notifications, all notifications will also be sent to the specified webhook URL(i.e.: Slack incoming webhooks) but will ignore specific user or user groups subscription settings.', 'edit-flow' ),
+				'extended_description'  => __( 'With email notifications, you can keep everyone updated about what’s happening with your content. Each status change or editorial comment sends out an email notification to users subscribed to a post. User groups can be used to manage who receives notifications on what. With webhook notifications, all notifications will also be sent to the specified webhook URL (such as a Slack incoming webhook) but will ignore specific user or user groups subscription settings.', 'edit-flow' ),
 				'module_url'            => $this->module_url,
 				'img_url'               => $this->module_url . 'lib/notifications_s128.png',
 				'slug'                  => 'notifications',
@@ -76,7 +76,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				'settings_help_tab'     => [
 					'id'      => 'ef-notifications-overview',
 					'title'   => __( 'Overview', 'edit-flow' ),
-					'content' => __( '<p>Notifications ensure you keep up to date with progress your most important content. Users can be subscribed to notifications on a post one by one or by selecting user groups.</p><p>When enabled, email notifications can be sent when a post changes status or an editorial comment is left by a writer or an editor.</p>', 'edit-flow' ),
+					'content' => __( '<p>Notifications ensure you keep up to date with the progress of your most important content. Users can be subscribed to notifications on a post one by one or by selecting user groups.</p><p>When enabled, email notifications can be sent when a post changes status or an editorial comment is left by a writer or an editor.</p>', 'edit-flow' ),
 				],
 				'settings_help_sidebar' => __( '<p><strong>For more information:</strong></p><p><a href="https://editflow.org/features/notifications/">Notifications Documentation</a></p><p><a href="https://wordpress.org/support/plugin/edit-flow/">Edit Flow Forum</a></p><p><a href="https://github.com/Automattic/Edit-Flow">Edit Flow on GitHub</a></p>', 'edit-flow' ),
 			];
@@ -92,6 +92,15 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			$this->register_taxonomies();
 
 			// Allow users to use a different user capability for editing post subscriptions.
+			/**
+			 * Filters the capability a user needs to manage who follows a post.
+			 *
+			 * Applied once when the module initializes on `init`, so callbacks must be added before then.
+			 *
+			 * @since 0.6
+			 *
+			 * @param string $cap Capability name. Default 'edit_post_subscriptions'.
+			 */
 			$this->edit_post_subscriptions_cap = apply_filters( 'ef_edit_post_subscriptions_cap', $this->edit_post_subscriptions_cap );
 
 			// Set up metabox and related actions.
@@ -116,6 +125,16 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_admin_styles' ] );
 
 			// Add a "Follow" link to posts.
+			/**
+			 * Filters whether to show the "Follow" and "Following" links.
+			 *
+			 * Controls the link in the row actions on the Posts and Pages screens and on
+			 * Calendar and Story Budget items. Applied once when the module initializes.
+			 *
+			 * @since 0.8
+			 *
+			 * @param bool $show Whether to show the link. Default true.
+			 */
 			if ( apply_filters( 'ef_notifications_show_follow_link', true ) ) {
 				// A little extra JS for the follow button.
 				add_action( 'admin_head', [ $this, 'action_admin_head_follow_js' ] );
@@ -207,6 +226,13 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				'rewrite'               => false,
 				'public'                => false,
 				'show_ui'               => false,
+				// Followers are only set through this module, which checks its own capability.
+				'capabilities'          => [
+					'manage_terms' => 'manage_options',
+					'edit_terms'   => 'manage_options',
+					'delete_terms' => 'manage_options',
+					'assign_terms' => 'do_not_allow',
+				],
 			];
 			register_taxonomy( $this->following_users_taxonomy, $supported_post_types, $args );
 		}
@@ -230,11 +256,13 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 					'no_email'        => esc_html__( 'No Email', 'edit-flow' ),
 					'post_author'     => esc_html__( 'Post Author', 'edit-flow' ),
 					'auto_subscribed' => esc_html__( 'Auto-subscribed', 'edit-flow' ),
+					'error_reload'    => esc_html__( 'There was an error. Please reload the page.', 'edit-flow' ),
 				];
 
 				// Add post author info if we're on a post edit screen.
 				if ( $post ) {
-					$localization_data['post_author_id']             = (int) $post->post_author;
+					$localization_data['post_author_id'] = (int) $post->post_author;
+					/** This filter is documented in modules/notifications/notifications.php */
 					$localization_data['post_author_auto_subscribe'] = apply_filters( 'ef_notification_auto_subscribe_post_author', true, 'subscription_action' );
 
 					// Check if post author is currently a follower.
@@ -391,9 +419,9 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			<div id="ef-post_following_box">
 				<a name="subscriptions"></a>
 
-				<p><?php _e( 'Select the users and user groups that should receive email notifications when the status of this post is updated or when an editorial comment is added.', 'edit-flow' ); ?></p>
+				<p><?php esc_html_e( 'Select the users and user groups that should receive email notifications when the status of this post is updated or when an editorial comment is added.', 'edit-flow' ); ?></p>
 				<div id="ef-post_following_users_box">
-					<h4><?php _e( 'Users', 'edit-flow' ); ?></h4>
+					<h4><?php esc_html_e( 'Users', 'edit-flow' ); ?></h4>
 					<?php
 					$followers        = $this->get_following_users( $post->ID, 'id' );
 					$select_form_args = [
@@ -405,7 +433,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 
 				<?php if ( $this->module_enabled( 'user_groups' ) && in_array( $this->get_current_post_type(), $this->get_post_types_for_module( $edit_flow->user_groups->module ) ) ) : ?>
 				<div id="ef-post_following_usergroups_box">
-					<h4><?php _e( 'User Groups', 'edit-flow' ); ?></h4>
+					<h4><?php esc_html_e( 'User Groups', 'edit-flow' ); ?></h4>
 					<?php
 					$following_usergroups = $this->get_following_usergroups( $post->ID, 'ids' );
 					$edit_flow->user_groups->usergroups_select_form( $following_usergroups );
@@ -436,7 +464,8 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				return;
 			}
 
-			$is_post_author    = ( (int) $post->post_author === (int) $user_id );
+			$is_post_author = ( (int) $post->post_author === (int) $user_id );
+			/** This filter is documented in modules/notifications/notifications.php */
 			$auto_subscribe_on = apply_filters( 'ef_notification_auto_subscribe_post_author', true, 'subscription_action' );
 
 			// Show "Post Author" badge for the post author.
@@ -652,11 +681,37 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 
 			// Add current user to following users.
 			$user = wp_get_current_user();
+			/**
+			 * Filters whether to subscribe the current user to the post automatically.
+			 *
+			 * Runs when the post's followers are saved (context 'subscription_action') and
+			 * when the current user adds an editorial comment (context 'comment'). A truthy
+			 * value adds the current user to the post's followers.
+			 *
+			 * @since 0.7
+			 *
+			 * @param bool   $auto_subscribe Whether to subscribe the current user. Default true.
+			 * @param string $context        Where the filter runs: 'subscription_action' or 'comment'.
+			 */
 			if ( $user && apply_filters( 'ef_notification_auto_subscribe_current_user', true, 'subscription_action' ) ) {
 				$users[] = $user->ID;
 			}
 
 			// Add post author to following users.
+			/**
+			 * Filters whether to subscribe the post author to the post automatically.
+			 *
+			 * Runs when the post's followers are saved and when an editorial comment is
+			 * added. With context 'subscription_action' it also decides whether the
+			 * "Auto-subscribed" badge shows on the author in the Notifications box, so
+			 * return the same value every time for that context. A truthy value adds the
+			 * post author to the post's followers.
+			 *
+			 * @since 0.7.1
+			 *
+			 * @param bool   $auto_subscribe Whether to subscribe the post author. Default true.
+			 * @param string $context        Where the filter runs: 'subscription_action' or 'comment'.
+			 */
 			if ( apply_filters( 'ef_notification_auto_subscribe_post_author', true, 'subscription_action' ) ) {
 				$users[] = $post->post_author;
 			}
@@ -693,7 +748,35 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			global $edit_flow;
 
 			// Kill switch for notification.
-			if ( ! apply_filters( 'ef_notification_status_change', $new_status, $old_status, $post ) || ! apply_filters( "ef_notification_{$post->post_type}_status_change", $new_status, $old_status, $post ) ) {
+			/**
+			 * Filters whether to send a notification for a post status transition.
+			 *
+			 * Runs on every transition, before the post type check. A falsy value cancels
+			 * the status-change email and webhook. The returned value is only checked for
+			 * truthiness; it is not used as a status.
+			 *
+			 * @since 0.6.3
+			 *
+			 * @param string  $new_status The post's new status. Default is the new status slug, which is always truthy.
+			 * @param string  $old_status The post's previous status.
+			 * @param WP_Post $post       The post that changed status.
+			 */
+			$send_notification = apply_filters( 'ef_notification_status_change', $new_status, $old_status, $post );
+
+			/**
+			 * Filters whether to send a notification for a status transition of a specific post type.
+			 *
+			 * The dynamic portion of the hook name, `$post->post_type`, refers to the post
+			 * type slug. Runs only if `ef_notification_status_change` returned a truthy
+			 * value. A falsy value cancels the notification for this post type.
+			 *
+			 * @since 0.6.3
+			 *
+			 * @param string  $new_status The post's new status. Default is the new status slug.
+			 * @param string  $old_status The post's previous status.
+			 * @param WP_Post $post       The post that changed status.
+			 */
+			if ( ! $send_notification || ! apply_filters( "ef_notification_{$post->post_type}_status_change", $new_status, $old_status, $post ) ) {
 				return false;
 			}
 
@@ -703,152 +786,212 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			}
 
 			// No need to notify if it's a revision, auto-draft, or if post status wasn't changed.
+			/**
+			 * Filters the post statuses that don't trigger a status-change notification.
+			 *
+			 * If the post's new status is in the returned array, no notification is sent.
+			 *
+			 * @since 0.6
+			 *
+			 * @param string[] $ignored_statuses Status slugs that don't trigger a notification.
+			 *                                   Default is the old status, 'inherit' and 'auto-draft'.
+			 * @param string   $post_type        The post type slug.
+			 */
 			$ignored_statuses = apply_filters( 'ef_notification_ignored_statuses', [ $old_status, 'inherit', 'auto-draft' ], $post->post_type );
 
 			if ( ! in_array( $new_status, $ignored_statuses ) ) {
-
-				// Get current user.
-				$current_user = wp_get_current_user();
-
-				$post_author = get_userdata( $post->post_author );
-
-				$blogname = get_option( 'blogname' );
-
-				$body = '';
-
-				$post_id    = $post->ID;
-				$post_title = ef_draft_or_post_title( $post_id );
-				$post_type  = get_post_type_object( $post->post_type )->labels->singular_name;
-
-				if ( 0 != $current_user->ID ) {
-					$current_user_display_name = $current_user->display_name;
-					$current_user_email        = sprintf( '(%s)', $current_user->user_email );
-				} else {
-					$current_user_display_name = __( 'WordPress Scheduler', 'edit-flow' );
-					$current_user_email        = '';
-				}
-
-				$old_status_post_obj      = get_post_status_object( $old_status );
-				$new_status_post_obj      = get_post_status_object( $new_status );
-				$old_status_friendly_name = '';
-				$new_status_friendly_name = '';
-
-				/*
-				 * The get_post_status_object() function will return null for certain statuses (i.e., 'new').
-				 * The mega if/else block below should catch all cases, but just in case, we
-				 * make sure to at least set $old_status_friendly_name and $new_status_friendly_name
-				 * to an empty string to ensure they're at least set.
-				 *
-				 * Then, we attempt to set them to a sensible default before we start the
-				 * mega if/else block.
-				 */
-				if ( ! is_null( $old_status_post_obj ) ) {
-					$old_status_friendly_name = $old_status_post_obj->label;
-				}
-
-				if ( ! is_null( $new_status_post_obj ) ) {
-					$new_status_friendly_name = $new_status_post_obj->label;
-				}
-
-				// Email subject and first line of body.
-				// Set message subjects according to what action is being taken on the Post.
-				if ( 'new' == $old_status || 'auto-draft' == $old_status ) {
-					$old_status_friendly_name = 'New';
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] New %2$s Created: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email */
-					$body .= sprintf( __( 'A new %1$s (#%2$s "%3$s") was created by %4$s %5$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user->display_name, $current_user->user_email ) . "\r\n";
-				} elseif ( 'trash' == $new_status ) {
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] %2$s Trashed: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email */
-					$body .= sprintf( __( '%1$s #%2$s "%3$s" was moved to the trash by %4$s %5$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name, $current_user_email ) . "\r\n";
-				} elseif ( 'trash' == $old_status ) {
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] %2$s Restored (from Trash): "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email */
-					$body .= sprintf( __( '%1$s #%2$s "%3$s" was restored from trash by %4$s %5$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name, $current_user_email ) . "\r\n";
-				} elseif ( 'future' == $new_status ) {
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] %2$s Scheduled: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email 6. scheduled date  */
-					$body .= sprintf( __( '%1$s #%2$s "%3$s" was scheduled by %4$s %5$s.  It will be published on %6$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name, $current_user_email, $this->get_scheduled_datetime( $post ) ) . "\r\n";
-				} elseif ( 'publish' == $new_status ) {
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] %2$s Published: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email */
-					$body .= sprintf( __( '%1$s #%2$s "%3$s" was published by %4$s %5$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name, $current_user_email ) . "\r\n";
-				} elseif ( 'publish' == $old_status ) {
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] %2$s Unpublished: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email */
-					$body .= sprintf( __( '%1$s #%2$s "%3$s" was unpublished by %4$s %5$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name, $current_user_email ) . "\r\n";
-				} else {
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] %2$s Status Changed for "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email */
-					$body .= sprintf( __( 'Status was changed for %1$s #%2$s "%3$s" by %4$s %5$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name, $current_user_email ) . "\r\n";
-				}
-
-				/* translators: 1: date, 2: time, 3: timezone */
-				$body .= sprintf( __( 'This action was taken on %1$s at %2$s %3$s', 'edit-flow' ), date_i18n( get_option( 'date_format' ) ), date_i18n( get_option( 'time_format' ) ), get_option( 'timezone_string' ) ) . "\r\n";
-
-				// Email body.
-				$body .= "\r\n";
-				/* translators: 1: old status, 2: new status */
-				$body .= sprintf( __( '%1$s => %2$s', 'edit-flow' ), $old_status_friendly_name, $new_status_friendly_name );
-				$body .= "\r\n\r\n";
-
-				$body .= "--------------------\r\n\r\n";
-
-				/* translators: 1: post type */
-				$body .= sprintf( __( '== %s Details ==', 'edit-flow' ), $post_type ) . "\r\n";
-				/* translators: 1: post title */
-				$body .= sprintf( __( 'Title: %s', 'edit-flow' ), $post_title ) . "\r\n";
-				if ( ! empty( $post_author ) ) {
-					/* translators: 1: author name, 2: author email */
-					$body .= sprintf( __( 'Author: %1$s (%2$s)', 'edit-flow' ), $post_author->display_name, $post_author->user_email ) . "\r\n";
-				}
-
-				$edit_post_link = get_edit_post_link( $post_id );
-				if ( is_null( $edit_post_link ) ) {
+				$email = $this->get_status_change_email( $new_status, $old_status, $post );
+				if ( ! $email ) {
 					return;
 				}
 
-				$edit_link = htmlspecialchars_decode( $edit_post_link );
-
-				if ( 'publish' != $new_status ) {
-					$view_link = add_query_arg( [ 'preview' => 'true' ], wp_get_shortlink( $post_id ) );
-				} else {
-					$permalink = get_permalink( $post_id );
-					if ( is_null( $permalink ) ) {
-						return;
+				$this->send_email(
+					'status-change',
+					$post,
+					$email['subject'],
+					$email['body'],
+					'',
+					function () use ( $new_status, $old_status, $post ) {
+						return $this->get_status_change_email( $new_status, $old_status, $post );
 					}
-
-					$view_link = htmlspecialchars_decode( $permalink );
-				}
-
-				$body .= "\r\n";
-				$body .= __( '== Actions ==', 'edit-flow' ) . "\r\n";
-				/* translators: 1: edit link */
-				$body .= sprintf( __( 'Add editorial comment: %s', 'edit-flow' ), $edit_link . '#editorialcomments/add' ) . "\r\n";
-				/* translators: 1: edit link */
-				$body .= sprintf( __( 'Edit: %s', 'edit-flow' ), $edit_link ) . "\r\n";
-				/* translators: 1: view link */
-				$body .= sprintf( __( 'View: %s', 'edit-flow' ), $view_link ) . "\r\n";
-
-				$body .= $this->get_notification_footer( $post );
-
-				$this->send_email( 'status-change', $post, $subject, $body );
+				);
 
 				if ( 'on' === $this->module->options->send_to_webhook ) {
 					/* translators: 1: user name, 2: post type, 3: post id, 4: edit link, 5: post title, 6: old status, 7: new status */
 					$format = __( '*%1$s* changed the status of *%2$s #%3$s - <%4$s|%5$s>* from *%6$s* to *%7$s*', 'edit-flow' );
-					$text   = sprintf( $format, $current_user->display_name, $post_type, $post_id, $edit_link, $post_title, $old_status_friendly_name, $new_status_friendly_name );
+					$text   = sprintf( $format, $email['current_user_display_name'], $email['post_type'], $post->ID, $email['edit_link'], $email['post_title'], $email['old_status_friendly_name'], $email['new_status_friendly_name'] );
 
-					$this->send_to_webhook( $text, 'status-change', $current_user, $post );
+					$this->send_to_webhook( $text, 'status-change', wp_get_current_user(), $post );
 				}
 			}
+		}
+
+		/**
+		 * Build the subject and body of a status change email, in the current locale.
+		 *
+		 * @param string  $new_status New post status.
+		 * @param string  $old_status Old post status.
+		 * @param WP_Post $post       The post.
+		 * @return array|null The subject, the body and the parts the webhook text reuses, or null if the post has no edit or view link.
+		 */
+		private function get_status_change_email( $new_status, $old_status, $post ) {
+			// Get current user.
+			$current_user = wp_get_current_user();
+
+			$post_author = get_userdata( $post->post_author );
+
+			$blogname = get_option( 'blogname' );
+
+			$body = '';
+
+			$post_id    = $post->ID;
+			$post_title = ef_draft_or_post_title( $post_id );
+			$post_type  = get_post_type_object( $post->post_type )->labels->singular_name;
+
+			if ( 0 != $current_user->ID ) {
+				$current_user_display_name = $current_user->display_name;
+			} else {
+				$current_user_display_name = __( 'WordPress Scheduler', 'edit-flow' );
+			}
+
+			$old_status_post_obj      = get_post_status_object( $old_status );
+			$new_status_post_obj      = get_post_status_object( $new_status );
+			$old_status_friendly_name = '';
+			$new_status_friendly_name = '';
+
+			/*
+			 * The get_post_status_object() function will return null for certain statuses (i.e., 'new').
+			 * The mega if/else block below should catch all cases, but just in case, we
+			 * make sure to at least set $old_status_friendly_name and $new_status_friendly_name
+			 * to an empty string to ensure they're at least set.
+			 *
+			 * Then, we attempt to set them to a sensible default before we start the
+			 * mega if/else block.
+			 */
+			if ( ! is_null( $old_status_post_obj ) ) {
+				$old_status_friendly_name = $old_status_post_obj->label;
+			}
+
+			if ( ! is_null( $new_status_post_obj ) ) {
+				$new_status_friendly_name = $new_status_post_obj->label;
+			}
+
+			// Email subject and first line of body.
+			// Set message subjects according to what action is being taken on the Post.
+			if ( 'new' == $old_status || 'auto-draft' == $old_status ) {
+				$old_status_friendly_name = _x( 'New', 'post status', 'edit-flow' );
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Created: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
+				$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was created by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+			} elseif ( 'trash' == $new_status ) {
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Moved to the trash: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
+				$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was moved to the trash by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+			} elseif ( 'trash' == $old_status ) {
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Restored from the trash: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
+				$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was restored from the trash by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+			} elseif ( 'future' == $new_status ) {
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Scheduled: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. scheduled date  */
+				$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was scheduled by %4$s. It will be published on %5$s.', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name, $this->get_scheduled_datetime( $post ) ) . "\r\n";
+			} elseif ( 'publish' == $new_status ) {
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Published: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
+				$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was published by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+			} elseif ( 'publish' == $old_status ) {
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Unpublished: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
+				$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was unpublished by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+			} else {
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Status changed: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
+				$body .= sprintf( __( 'The status of "%3$s" (%1$s #%2$s) was changed by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+			}
+
+			/* translators: 1: date, 2: time, 3: timezone */
+			$body .= sprintf( __( 'This action was taken on %1$s at %2$s %3$s', 'edit-flow' ), date_i18n( get_option( 'date_format' ) ), date_i18n( get_option( 'time_format' ) ), get_option( 'timezone_string' ) ) . "\r\n";
+
+			// Email body.
+			$body .= "\r\n";
+			/* translators: 1: old status, 2: new status */
+			$body .= sprintf( __( '%1$s => %2$s', 'edit-flow' ), $old_status_friendly_name, $new_status_friendly_name );
+			$body .= "\r\n\r\n";
+
+			$body .= "--------------------\r\n\r\n";
+
+			/* translators: 1: post type */
+			$body .= sprintf( __( '== %s Details ==', 'edit-flow' ), $post_type ) . "\r\n";
+			/* translators: 1: post title */
+			$body .= sprintf( __( 'Title: %s', 'edit-flow' ), $post_title ) . "\r\n";
+			if ( ! empty( $post_author ) ) {
+				/* translators: 1: author name */
+				$body .= sprintf( __( 'Author: %1$s', 'edit-flow' ), $post_author->display_name ) . "\r\n";
+			}
+
+			$edit_link = $this->get_notification_edit_link( $post_id );
+			if ( '' === $edit_link ) {
+				return null;
+			}
+
+			if ( 'publish' != $new_status ) {
+				$view_link = add_query_arg( [ 'preview' => 'true' ], wp_get_shortlink( $post_id ) );
+			} else {
+				$permalink = get_permalink( $post_id );
+				if ( is_null( $permalink ) ) {
+					return null;
+				}
+
+				$view_link = htmlspecialchars_decode( $permalink );
+			}
+
+			$body .= "\r\n";
+			$body .= __( '== Actions ==', 'edit-flow' ) . "\r\n";
+			/* translators: 1: edit link */
+			$body .= sprintf( __( 'Add editorial comment: %s', 'edit-flow' ), $edit_link . '#editorialcomments/add' ) . "\r\n";
+			/* translators: 1: edit link */
+			$body .= sprintf( __( 'Edit: %s', 'edit-flow' ), $edit_link ) . "\r\n";
+			/* translators: 1: view link */
+			$body .= sprintf( __( 'View: %s', 'edit-flow' ), $view_link ) . "\r\n";
+
+			$body .= $this->get_notification_footer( $post );
+
+			return compact( 'subject', 'body', 'current_user_display_name', 'post_type', 'edit_link', 'post_title', 'old_status_friendly_name', 'new_status_friendly_name' );
+		}
+
+		/**
+		 * Get the link to edit a post, for a notification about it.
+		 *
+		 * WordPress's get_edit_post_link() returns null when the current user
+		 * can't edit the post, and there's no current user at all when WP-Cron
+		 * publishes a scheduled post. The notification goes to people following the post,
+		 * not to the current user, so build the link without that check.
+		 *
+		 * @param int $post_id The post ID.
+		 * @return string The edit link, or an empty string if the post type has none.
+		 */
+		private function get_notification_edit_link( $post_id ) {
+			$link = get_edit_post_link( $post_id, 'raw' );
+			if ( $link ) {
+				return $link;
+			}
+
+			$post_type_object = get_post_type_object( get_post_type( $post_id ) );
+			if ( ! $post_type_object || empty( $post_type_object->_edit_link ) ) {
+				return '';
+			}
+
+			$link = admin_url( sprintf( $post_type_object->_edit_link . '&action=edit', $post_id ) );
+
+			/** This filter is documented in wp-includes/link-template.php */
+			return (string) apply_filters( 'get_edit_post_link', $link, $post_id, 'raw' );
 		}
 
 		/**
@@ -867,11 +1010,70 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			}
 
 			// Kill switch for notification.
+			/**
+			 * Filters whether to send a notification for a new editorial comment.
+			 *
+			 * A falsy value stops auto-subscribing the commenter and post author, the email
+			 * and the webhook. The returned value is only checked for truthiness; the
+			 * original comment is still used.
+			 *
+			 * @since 0.6.3
+			 *
+			 * @param WP_Comment $comment The new editorial comment.
+			 * @param WP_Post    $post    The post the comment belongs to.
+			 */
 			if ( ! apply_filters( 'ef_notification_editorial_comment', $comment, $post ) ) {
 				return false;
 			}
 
-			$user         = get_userdata( $post->post_author );
+			$current_user = wp_get_current_user();
+
+			// Set user to follow post, but make it filterable.
+			/** This filter is documented in modules/notifications/notifications.php */
+			if ( apply_filters( 'ef_notification_auto_subscribe_current_user', true, 'comment' ) ) {
+				$this->follow_post_user( $post, (int) $current_user->ID );
+			}
+
+			// Set the post author to follow the post but make it filterable.
+			/** This filter is documented in modules/notifications/notifications.php */
+			if ( apply_filters( 'ef_notification_auto_subscribe_post_author', true, 'comment' ) ) {
+				$this->follow_post_user( $post, (int) $post->post_author );
+			}
+
+			$email = $this->get_comment_email( $comment, $post );
+			if ( ! $email ) {
+				return;
+			}
+
+			$this->send_email(
+				'comment',
+				$post,
+				$email['subject'],
+				$email['body'],
+				'',
+				function () use ( $comment, $post ) {
+					return $this->get_comment_email( $comment, $post );
+				}
+			);
+
+			if ( 'on' === $this->module->options->send_to_webhook ) {
+				/* translators: 1: comment author, 2: post type, 3: post id, 4: edit link, 5: post title */
+				$format  = __( '*%1$s* left a comment on *%2$s #%3$s - <%4$s|%5$s>*', 'edit-flow' ) . "\n\n";
+				$format .= '%6$s';
+				$text    = sprintf( $format, $comment->comment_author, $email['post_type'], $post->ID, $email['edit_link'], $email['post_title'], $comment->comment_content );
+
+				$this->send_to_webhook( $text, 'comment', $current_user, $comment );
+			}
+		}
+
+		/**
+		 * Build the subject and body of an editorial comment email, in the current locale.
+		 *
+		 * @param WP_Comment $comment The editorial comment.
+		 * @param WP_Post    $post    The post the comment belongs to.
+		 * @return array|null The subject, the body and the parts the webhook text reuses, or null if the post has no edit or view link.
+		 */
+		private function get_comment_email( $comment, $post ) {
 			$current_user = wp_get_current_user();
 
 			$post_id    = $post->ID;
@@ -880,17 +1082,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 
 			// Fetch the text list of people who were notified from comment meta.
 			// @see EF_Editorial_Comments->maybe_output_comment_meta().
-			$notification_list = get_comment_meta( $comment->comment_ID, 'notification_list', true );
-
-			// Set user to follow post, but make it filterable.
-			if ( apply_filters( 'ef_notification_auto_subscribe_current_user', true, 'comment' ) ) {
-				$this->follow_post_user( $post, (int) $current_user->ID );
-			}
-
-			// Set the post author to follow the post but make it filterable.
-			if ( apply_filters( 'ef_notification_auto_subscribe_post_author', true, 'comment' ) ) {
-				$this->follow_post_user( $post, (int) $post->post_author );
-			}
+			$notification_list = EditFlow()->editorial_comments->get_notified_list( $comment->comment_ID );
 
 			$blogname = get_option( 'blogname' );
 
@@ -898,28 +1090,27 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			$subject = sprintf( __( '[%1$s] New Editorial Comment: "%2$s"', 'edit-flow' ), $blogname, $post_title );
 
 			/* translators: 1: post id, 2: post title, 3. post type */
-			$body = sprintf( __( 'A new editorial comment was added to %3$s #%1$s "%2$s"', 'edit-flow' ), $post_id, $post_title, $post_type ) . "\r\n\r\n";
-			/* translators: 1: comment author, 2: author email, 3: date, 4: time */
-			$body .= sprintf( __( '%1$s (%2$s) said on %3$s at %4$s:', 'edit-flow' ), $current_user->display_name, $current_user->user_email, mysql2date( get_option( 'date_format' ), $comment->comment_date ), mysql2date( get_option( 'time_format' ), $comment->comment_date ) ) . "\r\n";
+			$body = sprintf( __( 'A new editorial comment was added to "%2$s" (%3$s #%1$s)', 'edit-flow' ), $post_id, $post_title, $post_type ) . "\r\n\r\n";
+			/* translators: 1: comment author, 2: date, 3: time */
+			$body .= sprintf( __( '%1$s said on %2$s at %3$s:', 'edit-flow' ), $current_user->display_name, mysql2date( get_option( 'date_format' ), $comment->comment_date ), mysql2date( get_option( 'time_format' ), $comment->comment_date ) ) . "\r\n";
 			$body .= "\r\n" . $comment->comment_content . "\r\n";
 
 			$body .= "\r\n--------------------\r\n";
 			// Insert the notification list from comment meta.
 			// @see EF_Editorial_Comments->maybe_output_comment_meta().
 			if ( $notification_list ) {
-				$body .= esc_html__( 'Notified', 'edit-flow' ) . ': ' . esc_html( $notification_list ) . "\n";
+				/* translators: %s: list of notified users and groups */
+				$body .= sprintf( __( 'Notified: %s', 'edit-flow' ), $notification_list ) . "\n";
 			}
 
-			$edit_post_link = get_edit_post_link( $post_id );
-			if ( is_null( $edit_post_link ) ) {
-				return;
+			$edit_link = $this->get_notification_edit_link( $post_id );
+			if ( '' === $edit_link ) {
+				return null;
 			}
-
-			$edit_link = htmlspecialchars_decode( $edit_post_link );
 
 			$permalink = get_permalink( $post_id );
 			if ( is_null( $permalink ) ) {
-				return;
+				return null;
 			}
 
 			$view_link = htmlspecialchars_decode( $permalink );
@@ -935,22 +1126,12 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			/* translators: 1: view link */
 			$body .= sprintf( __( 'View: %s', 'edit-flow' ), $view_link ) . "\r\n";
 
-			/* translators: 1: post type */
-			$body .= "\r\n" . sprintf( __( 'You can see all editorial comments on this %s here: ', 'edit-flow' ), $post_type ) . "\r\n";
+			$body .= "\r\n" . __( 'See all editorial comments:', 'edit-flow' ) . "\r\n";
 			$body .= $edit_link . '#editorialcomments' . "\r\n\r\n";
 
 			$body .= $this->get_notification_footer( $post );
 
-			$this->send_email( 'comment', $post, $subject, $body );
-
-			if ( 'on' === $this->module->options->send_to_webhook ) {
-				/* translators: 1: comment author, 2: post type, 3: post id, 4: edit link, 5: post title, 6: comment content */
-				$format  = __( '*%1$s* left a comment on *%2$s #%3$s - <%4$s|%5$s>*', 'edit-flow' ) . "\n\n";
-				$format .= '%6$s';
-				$text    = sprintf( $format, $comment->comment_author, $post_type, $post_id, $edit_link, $post_title, $comment->comment_content );
-
-				$this->send_to_webhook( $text, 'comment', $current_user, $comment );
-			}
+			return compact( 'subject', 'body', 'post_type', 'edit_link', 'post_title' );
 		}
 
 		/**
@@ -965,9 +1146,8 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			/* translators: 1: post title */
 			$body .= sprintf( __( 'You are receiving this email because you are subscribed to "%s".', 'edit-flow' ), ef_draft_or_post_title( $post->ID ) );
 			$body .= "\r\n";
-			// phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date -- Intentional use for email timestamp.
 			/* translators: 1: date */
-			$body .= sprintf( __( 'This email was sent %s.', 'edit-flow' ), date( 'r' ) );
+			$body .= sprintf( __( 'This email was sent %s.', 'edit-flow' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
 			$body .= "\r\n \r\n";
 			$body .= get_option( 'blogname' ) . ' | ' . get_bloginfo( 'url' ) . ' | ' . admin_url( '/' ) . "\r\n";
 			return $body;
@@ -976,13 +1156,16 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 		/**
 		 * Send email notification.
 		 *
-		 * @param string  $action          The notification action type.
-		 * @param WP_Post $post            The post object.
-		 * @param string  $subject         The email subject.
-		 * @param string  $message         The email message body.
-		 * @param string  $message_headers Optional email headers.
+		 * @param string        $action          The notification action type.
+		 * @param WP_Post       $post            The post object.
+		 * @param string        $subject         The email subject.
+		 * @param string        $message         The email message body.
+		 * @param string        $message_headers Optional email headers.
+		 * @param callable|null $compose   Optional. Returns an array with 'subject' and 'body' keys built in the
+		 *                                 current locale. When given, each recipient gets the email in their own
+		 *                                 language; $subject and $message are used for the current locale.
 		 */
-		public function send_email( $action, $post, $subject, $message, $message_headers = '' ) {
+		public function send_email( $action, $post, $subject, $message, $message_headers = '', $compose = null ) {
 
 			// Get list of email recipients -- set them CC.
 			$recipients = $this->_get_notification_recipients( $post, true );
@@ -991,8 +1174,89 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				$recipients = explode( ',', $recipients );
 			}
 
-			$subject         = apply_filters( 'ef_notification_send_email_subject', $subject, $action, $post );
-			$message         = apply_filters( 'ef_notification_send_email_message', $message, $action, $post );
+			if ( $compose && $recipients ) {
+				foreach ( $this->group_recipients_by_locale( $recipients ) as $locale => $locale_recipients ) {
+					// switch_to_locale() returns false for the current locale, which $subject and $message are already in.
+					$switched = switch_to_locale( $locale );
+					$email    = $switched ? call_user_func( $compose ) : null;
+					// The email filters run in the recipient's locale too.
+					$this->send_email_to( $locale_recipients, $action, $post, $email['subject'] ?? $subject, $email['body'] ?? $message, $message_headers );
+					if ( $switched ) {
+						restore_previous_locale();
+					}
+				}
+				return;
+			}
+
+			$this->send_email_to( $recipients, $action, $post, $subject, $message, $message_headers );
+		}
+
+		/**
+		 * Group email addresses by the locale of the user they belong to.
+		 *
+		 * An address with no user, such as the admin email, gets the site locale.
+		 *
+		 * @param string[] $recipients Email addresses.
+		 * @return array<string, string[]> Email addresses keyed by locale.
+		 */
+		private function group_recipients_by_locale( $recipients ) {
+			$groups = [];
+			foreach ( $recipients as $recipient ) {
+				$user                = get_user_by( 'email', trim( $recipient ) );
+				$locale              = $user ? get_user_locale( $user ) : get_locale();
+				$groups[ $locale ][] = $recipient;
+			}
+			return $groups;
+		}
+
+		/**
+		 * Filter a notification email and send it, or schedule it, to the given recipients.
+		 *
+		 * @param string[]|string $recipients      Email addresses.
+		 * @param string          $action          The notification action type.
+		 * @param WP_Post         $post            The post object.
+		 * @param string          $subject         The email subject.
+		 * @param string          $message         The email message body.
+		 * @param string          $message_headers Email headers.
+		 */
+		private function send_email_to( $recipients, $action, $post, $subject, $message, $message_headers ) {
+
+			/**
+			 * Filters the subject line of a notification email.
+			 *
+			 * @since 0.7.4
+			 *
+			 * @param string  $subject The email subject.
+			 * @param string  $action  The notification type: 'status-change' or 'comment'.
+			 * @param WP_Post $post    The post the notification is about.
+			 */
+			$subject = apply_filters( 'ef_notification_send_email_subject', $subject, $action, $post );
+
+			/**
+			 * Filters the plain-text body of a notification email.
+			 *
+			 * If the body is changed to HTML, also set a `Content-Type: text/html` header
+			 * with the {@see 'ef_notification_send_email_message_headers'} filter.
+			 *
+			 * @since 0.7.4
+			 *
+			 * @param string  $message The email body, with \r\n line endings.
+			 * @param string  $action  The notification type: 'status-change' or 'comment'.
+			 * @param WP_Post $post    The post the notification is about.
+			 */
+			$message = apply_filters( 'ef_notification_send_email_message', $message, $action, $post );
+
+			/**
+			 * Filters the headers of a notification email.
+			 *
+			 * Return headers in any form `wp_mail()` accepts: a string or an array of header lines.
+			 *
+			 * @since 0.7.5
+			 *
+			 * @param string  $message_headers The email headers. Default empty string.
+			 * @param string  $action          The notification type: 'status-change' or 'comment'.
+			 * @param WP_Post $post            The post the notification is about.
+			 */
 			$message_headers = apply_filters( 'ef_notification_send_email_message_headers', $message_headers, $action, $post );
 
 			if ( EF_NOTIFICATION_USE_CRON ) {
@@ -1030,7 +1294,18 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				'text' => $message,
 			];
 
-			// Apply filters to the payload.
+			/**
+			 * Filters the data sent to the notification webhook.
+			 *
+			 * The returned value is encoded with `wp_json_encode()` and sent as the request body.
+			 *
+			 * @since 0.10.0
+			 *
+			 * @param array              $payload The data to send. Default is an array with a 'text' key holding the message.
+			 * @param string             $action  The notification type: 'status-change' or 'comment'.
+			 * @param WP_User            $user    The user who made the change or wrote the comment.
+			 * @param WP_Post|WP_Comment $post    The post for 'status-change', or the editorial comment for 'comment'.
+			 */
 			$payload = apply_filters( 'ef_notification_send_to_webhook_payload', $payload, $action, $user, $post );
 
 			// The webhook is a side-effect fired from transition_post_status and editorial comment
@@ -1046,7 +1321,33 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 					'headers' => [ 'Content-Type' => 'application/json' ],
 				]
 			);
+			// A webhook that answers with an error status, such as a revoked Slack URL, has
+			// failed too, so report it the same way.
+			$status = wp_remote_retrieve_response_code( $response );
+			if ( ! is_wp_error( $response ) && ( $status < 200 || $status >= 300 ) ) {
+				$response = new WP_Error(
+					'ef_webhook_http_error',
+					/* translators: %d: HTTP status code */
+					sprintf( __( 'The webhook responded with HTTP status %d.', 'edit-flow' ), $status ),
+					array( 'response' => $response )
+				);
+			}
 			if ( is_wp_error( $response ) ) {
+				/**
+				 * Fires when the notification webhook request fails.
+				 *
+				 * Fires when the request itself fails, and when the webhook responds with a
+				 * status outside the 2xx range.
+				 *
+				 * @since 0.11.0
+				 * @since 0.11.2 Also fires for HTTP error statuses, with an `ef_webhook_http_error` error.
+				 *
+				 * @param WP_Error           $response The error returned by the request, or an `ef_webhook_http_error`
+				 *                                     error whose data holds the HTTP response.
+				 * @param string             $action   The notification type: 'status-change' or 'comment'.
+				 * @param WP_User            $user     The user who made the change or wrote the comment.
+				 * @param WP_Post|WP_Comment $post     The post for 'status-change', or the editorial comment for 'comment'.
+				 */
 				do_action( 'ef_notification_webhook_failed', $response, $action, $user, $post );
 			}
 		}
@@ -1133,6 +1434,16 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			// Process the recipients for this email to be sent.
 			foreach ( $recipients as $key => $user_email ) {
 				// Don't send the email to the current user unless we've explicitly indicated they should receive it.
+				/**
+				 * Filters whether to email the current user about their own action.
+				 *
+				 * Runs once for each recipient address. The value is compared strictly with
+				 * false, so any other value keeps the current user in the recipient list.
+				 *
+				 * @since 0.7.1
+				 *
+				 * @param bool $email_current_user Whether to keep the current user in the recipient list. Default false.
+				 */
 				if ( false === apply_filters( 'ef_notification_email_current_user', false ) && wp_get_current_user()->user_email == $user_email ) {
 					unset( $recipients[ $key ] );
 				}
@@ -1141,9 +1452,14 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			/**
 			 * Filters the list of notification recipients.
 			 *
-			 * @param array   $recipients    List of recipient email addresses.
-			 * @param WP_Post $post          The post object.
-			 * @param bool    $return_string True if the recipients list will later be returned as a string.
+			 * Runs after the followers, following user groups and admin address are
+			 * collected and the current user has been removed.
+			 *
+			 * @since 0.6
+			 *
+			 * @param string[] $recipients    Recipient email addresses. Keys may not be sequential.
+			 * @param WP_Post  $post          The post the notification is about.
+			 * @param bool     $return_string Whether the list is returned as a comma-separated string after filtering.
 			 */
 			$recipients = apply_filters( 'ef_notification_recipients', $recipients, $post, $return_string );
 
@@ -1175,11 +1491,17 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			}
 
 			/**
-			 * Filters if a user can be notified. Defaults to true if they can edit the post/page.
+			 * Filters whether a user can be notified about a post.
 			 *
-			 * @param bool $can_be_notified True if the user can be notified.
-			 * @param WP_User|bool $user The user object, otherwise false.
-			 * @param int $post_id The post the user will be notified about.
+			 * Also decides whether the "No Access" badge shows next to the user in the
+			 * post's Notifications box.
+			 *
+			 * @since 0.9
+			 *
+			 * @param bool          $can_be_notified Whether the user can be notified. Default true if the user
+			 *                                       is a member of the current site and can edit the post.
+			 * @param WP_User|false $user            The user object, or false if the user couldn't be found.
+			 * @param int           $post_id         The post the user would be notified about.
 			 */
 			return (bool) apply_filters( 'ef_notification_user_can_be_notified', $can_be_notified, $user, $post_id );
 		}
@@ -1191,6 +1513,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 		 * @return int[] User IDs offered by the subscription picker.
 		 */
 		private function get_subscribable_user_ids() {
+			/** This filter is documented in common/php/class-module.php */
 			$args = apply_filters(
 				'ef_users_select_form_get_users_args',
 				array(
@@ -1376,13 +1699,16 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 		 */
 		public function get_following_users( $post_id, $return_field = 'user_login' ) {
 
-			// Get following_users terms for the post.
-			$users = wp_get_object_terms( $post_id, $this->following_users_taxonomy, [ 'fields' => 'names' ] );
+			// Get following_users terms for the post. get_the_terms() reads the object term cache that
+			// WP_Query primes for a list of posts, so list screens don't run a query per row.
+			$terms = get_the_terms( $post_id, $this->following_users_taxonomy );
 
 			// Don't have any following users.
-			if ( ! $users || is_wp_error( $users ) ) {
+			if ( ! $terms || is_wp_error( $terms ) ) {
 				return [];
 			}
+
+			$users = wp_list_pluck( $terms, 'name' );
 
 			// If just want user_login, return as is.
 			if ( 'user_login' == $return_field ) {
@@ -1483,6 +1809,16 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				'order'          => 'DESC',
 				'post_status'    => 'any',
 			];
+			/**
+			 * Filters the query arguments for the posts a user is following.
+			 *
+			 * Used by the "Posts I'm Following" dashboard widget. The user isn't passed
+			 * separately, so keep the `tax_query` to limit results to their posts.
+			 *
+			 * @since 0.6.5
+			 *
+			 * @param array $post_args Arguments for `get_posts()`.
+			 */
 			$post_args = apply_filters( 'ef_user_following_posts_query_args', $post_args );
 			$posts     = get_posts( $post_args );
 			return $posts;

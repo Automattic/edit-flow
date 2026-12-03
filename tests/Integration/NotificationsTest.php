@@ -9,7 +9,6 @@ declare( strict_types=1 );
 
 namespace Automattic\EditFlow\Tests\Integration;
 
-use EF_Notifications;
 use WP_Error;
 use Yoast\WPTestUtils\WPIntegration\TestCase;
 
@@ -36,7 +35,9 @@ class NotificationsTest extends TestCase {
 
 		self::$admin_user_id = $factory->user->create( array( 'role' => 'administrator' ) );
 
-		self::$ef_notifications = new EF_Notifications();
+		// Use the plugin's singleton: constructing another instance re-registers the
+		// module and wipes the options the singleton's hooks rely on, for every test after this one.
+		self::$ef_notifications = $edit_flow->notifications;
 		self::$ef_notifications->install();
 		self::$ef_notifications->init();
 	}
@@ -84,7 +85,9 @@ class NotificationsTest extends TestCase {
 		 * Prevent the registration of custom status to check if notification module will still
 		 * work when custom status module is disabled and custom statuses are not registered
 		 */
-		$typenow = 'post';
+		$original_typenow    = $typenow;
+		$original_post_types = $edit_flow->custom_status->module->options->post_types;
+		$typenow             = 'post';
 
 		$edit_flow->custom_status->module->options->post_types = array( 'page' );
 		/**
@@ -103,7 +106,13 @@ class NotificationsTest extends TestCase {
 			'post_date_gmt' => '2016-04-29 12:00:00',
 		);
 
-		wp_insert_post( $post );
+		try {
+			wp_insert_post( $post );
+		} finally {
+			// Restore, or custom statuses stay disabled for posts in every test after this one.
+			$typenow = $original_typenow;
+			$edit_flow->custom_status->module->options->post_types = $original_post_types;
+		}
 
 		$mailer = tests_retrieve_phpmailer_instance();
 
@@ -166,5 +175,72 @@ class NotificationsTest extends TestCase {
 		remove_filter( 'pre_http_request', $blocker );
 
 		$this->assertNull( $result, 'A failed webhook should return without aborting the request.' );
+	}
+
+	/**
+	 * A webhook that answers with an HTTP error status is reported as failed, with the
+	 * response attached.
+	 */
+	public function test_webhook_http_error_status_is_reported_as_failed() {
+		global $edit_flow;
+
+		$edit_flow->notifications->module->options->webhook_url = 'https://example.com/webhook';
+
+		$responder = static function () {
+			return array(
+				'headers'  => array(),
+				'body'     => 'invalid_token',
+				'response' => array(
+					'code'    => 403,
+					'message' => 'Forbidden',
+				),
+				'cookies'  => array(),
+			);
+		};
+		add_filter( 'pre_http_request', $responder );
+
+		$failures = array();
+		$recorder = static function ( $error, $action ) use ( &$failures ) {
+			$failures[] = array( $error, $action );
+		};
+		add_action( 'ef_notification_webhook_failed', $recorder, 10, 2 );
+
+		$edit_flow->notifications->send_to_webhook(
+			'A message',
+			'status-change',
+			get_user_by( 'id', self::$admin_user_id ),
+			get_post( self::factory()->post->create() )
+		);
+
+		remove_filter( 'pre_http_request', $responder );
+		remove_action( 'ef_notification_webhook_failed', $recorder, 10 );
+
+		$this->assertCount( 1, $failures, 'An HTTP 403 should be reported as a failure.' );
+		$this->assertInstanceOf( WP_Error::class, $failures[0][0] );
+		$this->assertSame( 'ef_webhook_http_error', $failures[0][0]->get_error_code() );
+		$this->assertSame( 403, wp_remote_retrieve_response_code( $failures[0][0]->get_error_data()['response'] ) );
+		$this->assertSame( 'status-change', $failures[0][1] );
+	}
+
+	/**
+	 * List screens (posts list, calendar, story budget) show a Follow link per post. Once
+	 * WP_Query has primed the term cache for the posts, reading followers must not query.
+	 */
+	public function test_get_following_users_reads_primed_term_cache() {
+		global $edit_flow, $wpdb;
+
+		$follower_id = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$post_id     = self::factory()->post->create();
+		$edit_flow->notifications->follow_post_user( get_post( $post_id ), array( $follower_id ), false );
+
+		// Prime the caches the way a list screen's WP_Query does.
+		clean_object_term_cache( $post_id, 'post' );
+		update_object_term_cache( array( $post_id ), 'post' );
+
+		$queries   = $wpdb->num_queries;
+		$followers = $edit_flow->notifications->get_following_users( $post_id );
+
+		$this->assertSame( $queries, $wpdb->num_queries, 'Followers should come from the primed term cache.' );
+		$this->assertContains( get_userdata( $follower_id )->user_login, $followers );
 	}
 }

@@ -45,11 +45,11 @@ global $edit_flow;
 				<?php
 				$custom_statuses = $this->get_custom_statuses();
 				$core_statuses   = [
-					'draft'   => __( 'Draft', 'edit-flow' ),
+					'draft'   => _x( 'Draft', 'post status', 'edit-flow' ),
 					'pending' => __( 'Pending Review', 'edit-flow' ),
-					'publish' => __( 'Published', 'edit-flow' ),
-					'private' => __( 'Private', 'edit-flow' ),
-					'trash'   => __( 'Trash', 'edit-flow' ),
+					'publish' => _x( 'Published', 'post status', 'edit-flow' ),
+					'private' => _x( 'Private', 'post status', 'edit-flow' ),
+					'trash'   => _x( 'Trash', 'post status', 'edit-flow' ),
 				];
 				?>
 			<p class="description" style="margin-bottom: 1em;">
@@ -66,7 +66,7 @@ global $edit_flow;
 								$count = $this->get_post_count_for_status( $custom_status->slug );
 								?>
 								<option value="<?php echo esc_attr( $custom_status->slug ); ?>">
-									<?php echo esc_html( $custom_status->name ); ?> (<?php echo esc_html( $count ); ?>)
+									<?php echo esc_html( $custom_status->name ); ?> (<?php echo esc_html( number_format_i18n( $count ) ); ?>)
 								</option>
 							<?php endforeach; ?>
 						</optgroup>
@@ -76,7 +76,7 @@ global $edit_flow;
 								$count = $this->get_post_count_for_status( $slug );
 								?>
 								<option value="<?php echo esc_attr( $slug ); ?>">
-									<?php echo esc_html( $label ); ?> (<?php echo esc_html( $count ); ?>)
+									<?php echo esc_html( $label ); ?> (<?php echo esc_html( number_format_i18n( $count ) ); ?>)
 								</option>
 							<?php endforeach; ?>
 						</optgroup>

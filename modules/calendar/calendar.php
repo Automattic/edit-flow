@@ -71,6 +71,13 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 		private $post_date_cache = array();
 
 		/**
+		 * The user dropdown for editable user metadata fields, built once per request.
+		 *
+		 * @var string|null
+		 */
+		private $user_dropdown_html = null;
+
+		/**
 		 * Maximum weeks to show.
 		 *
 		 * @var int
@@ -107,7 +114,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			$args         = array(
 				'title'                 => __( 'Calendar', 'edit-flow' ),
 				/* translators: %s: URL to the calendar page */
-				'short_description'     => sprintf( __( 'View upcoming content in a <a href="%s">customizable calendar</a>.', 'edit-flow' ), admin_url( 'index.php?page=calendar' ) ),
+				'short_description'     => sprintf( __( 'View upcoming content in a <a href="%s">customizable calendar</a>.', 'edit-flow' ), esc_url( admin_url( 'index.php?page=calendar' ) ) ),
 				'extended_description'  => __( 'Edit Flow’s calendar lets you see your posts over a customizable date range. Filter by status or click on the post title to see its details. Drag and drop posts between days to change their publication date.', 'edit-flow' ),
 				'module_url'            => $this->module_url,
 				'img_url'               => $this->module_url . 'lib/calendar_s128.png',
@@ -129,6 +136,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 					/* translators: %s: URL to the published post */
 					'published-post-ajax' => __( "Updating the post date dynamically doesn't work for published content. Please <a href='%s'>edit the post</a>.", 'edit-flow' ),
 					'key-regenerated'     => __( 'Your iCal feed URL has been regenerated. Re-copy it from Screen Options on the Calendar.', 'edit-flow' ),
+					'keys-regenerated'    => __( 'The iCal feed URLs of all users on this site have been regenerated. Each user can re-copy theirs from Screen Options on the Calendar.', 'edit-flow' ),
 				),
 				'configure_page_cb'     => 'print_configure_view',
 				'configure_link_text'   => __( 'Calendar Options', 'edit-flow' ),
@@ -154,8 +162,28 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			add_action( 'wp_ajax_ef_calendar_ics_subscription', array( $this, 'handle_ics_subscription' ) );
 			add_action( 'wp_ajax_nopriv_ef_calendar_ics_subscription', array( $this, 'handle_ics_subscription' ) );
 
+			// A changed password retires the feed secret. Passwords change outside the admin and while
+			// logged out, so these sit above the capability check.
+			add_action( 'after_password_reset', array( $this, 'clear_ics_secret_after_password_reset' ) );
+			add_action( 'profile_update', array( $this, 'clear_ics_secret_on_profile_update' ), 10, 2 );
+			add_action( 'wp_set_password', array( $this, 'clear_ics_secret_on_set_password' ), 10, 3 );
+
 			// Check whether the user should have the ability to view the calendar.
 			$view_calendar_cap = 'ef_view_calendar';
+			/**
+			 * Filters the capability a user needs to use the calendar.
+			 *
+			 * Checked on `init`, when the Calendar menu item is added, when a user regenerates
+			 * their own iCal feed secret, and when the iCal feed checks that the feed's user may
+			 * still view the calendar. If the current user lacks the capability, none of the
+			 * calendar's screens or AJAX handlers are registered for them, apart from the iCal
+			 * feed handler. Return the same capability from every call: the checks pass no
+			 * context to tell them apart.
+			 *
+			 * @since 0.5.1
+			 *
+			 * @param string $view_calendar_cap Capability name. Default 'ef_view_calendar'.
+			 */
 			$view_calendar_cap = apply_filters( 'ef_view_calendar_cap', $view_calendar_cap );
 			if ( ! current_user_can( $view_calendar_cap ) ) {
 				return false;
@@ -167,7 +195,23 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			$quick_create_type     = $this->module->options->quick_create_post_type;
 			$quick_create_type_obj = get_post_type_object( $quick_create_type );
 			$create_post_cap       = ( $quick_create_type_obj && ! empty( $quick_create_type_obj->cap->create_posts ) ) ? $quick_create_type_obj->cap->create_posts : 'edit_posts';
-			$this->create_post_cap = apply_filters( 'ef_calendar_create_post_cap', $create_post_cap );
+			/**
+			 * Filters the capability a user needs to create posts from the calendar.
+			 *
+			 * Controls whether the quick-create form appears on each day and whether the
+			 * quick-create AJAX request is allowed. Runs once per request, after the
+			 * {@see 'ef_view_calendar_cap'} check passes.
+			 *
+			 * @since 0.8
+			 * @since 0.11.2 A value that isn't a non-empty string is ignored, and the default is used.
+			 *
+			 * @param string $create_post_cap Capability name. Default the `create_posts` capability
+			 *                                of the quick-create post type, or 'edit_posts' if that
+			 *                                post type isn't registered.
+			 */
+			$filtered_create_cap = apply_filters( 'ef_calendar_create_post_cap', $create_post_cap );
+			// The property is typed as a string, so anything else would be a fatal error for every calendar user.
+			$this->create_post_cap = is_string( $filtered_create_cap ) && '' !== $filtered_create_cap ? $filtered_create_cap : $create_post_cap;
 
 			add_action( 'admin_init', array( $this, 'add_screen_options_panel' ) );
 			add_action( 'admin_init', array( $this, 'handle_save_screen_options' ) );
@@ -186,8 +230,9 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			// Update metadata.
 			add_action( 'wp_ajax_ef_calendar_update_metadata', array( $this, 'handle_ajax_update_metadata' ) );
 
-			// Action to regenerate the calendar feed secret.
+			// Actions to regenerate the calendar feed secrets.
 			add_action( 'admin_init', array( $this, 'handle_regenerate_calendar_feed_secret' ) );
+			add_action( 'admin_init', array( $this, 'handle_regenerate_all_calendar_feed_secrets' ) );
 
 			// Hacks to fix deficiencies in core.
 			add_action( 'pre_post_update', array( $this, 'fix_post_date_on_update_part_one' ), 10, 2 );
@@ -248,6 +293,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 		 * @uses add_submenu_page
 		 */
 		public function action_admin_menu() {
+			/** This filter is documented in modules/calendar/calendar.php */
 			add_submenu_page( 'index.php', __( 'Calendar', 'edit-flow' ), __( 'Calendar', 'edit-flow' ), apply_filters( 'ef_view_calendar_cap', 'ef_view_calendar' ), $this->module->slug, array( $this, 'view_calendar' ) );
 		}
 
@@ -275,6 +321,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 					[ 'wp-components' ],
 					$asset['version']
 				);
+				wp_style_add_data( 'edit-flow-calendar-react-css', 'rtl', 'replace' );
 			}
 		}
 
@@ -309,6 +356,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 					$asset['version'],
 					true
 				);
+				wp_set_script_translations( 'edit-flow-calendar-react-js', 'edit-flow' );
 
 				$js_libraries = array(
 					'jquery',
@@ -324,7 +372,12 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				}
 				wp_enqueue_script( 'edit-flow-calendar-js', $this->module_url . 'lib/calendar.js', $js_libraries, EDIT_FLOW_VERSION, true );
 
-				$ef_cal_js_params = array( 'can_add_posts' => current_user_can( $this->create_post_cap ) ? 'true' : 'false' );
+				$ef_cal_js_params = array(
+					'can_add_posts'         => current_user_can( $this->create_post_cap ) ? 'true' : 'false',
+					'error_saving_metadata' => __( 'Error saving metadata.', 'edit-flow' ),
+					/* translators: %s: error message */
+					'error_message'         => __( 'Error: %s', 'edit-flow' ),
+				);
 				wp_localize_script( 'edit-flow-calendar-js', 'ef_calendar_params', $ef_cal_js_params );
 
 				wp_add_inline_script(
@@ -354,6 +407,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			$output           .= '<br />';
 			$output           .= __( 'Subscribe in iCal or Google Calendar', 'edit-flow' );
 			$output           .= ':<br /><input type="text" size="100" value="' . esc_attr( $subscription_link ) . '" />';
+			$output           .= '<br />' . $this->get_regenerate_link();
 
 			return $output;
 		}
@@ -375,6 +429,70 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				$this->update_user_meta( $user_id, $meta_key, $secret );
 			}
 			return $secret;
+		}
+
+		/**
+		 * Get the link with which the current user regenerates their own .ics feed secret.
+		 *
+		 * @return string The link markup.
+		 */
+		private function get_regenerate_link() {
+			$regenerate_url = add_query_arg( 'action', 'ef_calendar_regenerate_calendar_feed_secret', admin_url( 'index.php' ) );
+			$regenerate_url = wp_nonce_url( $regenerate_url, 'ef-regenerate-ics-key' );
+
+			return '<a href="' . esc_url( $regenerate_url ) . '">' . esc_html__( 'Regenerate calendar feed secret', 'edit-flow' ) . '</a>';
+		}
+
+		/**
+		 * Clear a user's .ics feed secret. A new one is created when they next view Screen Options.
+		 *
+		 * User meta is shared across a multisite network, so this covers the user's feed on every site.
+		 *
+		 * @param int $user_id The user whose secret should be cleared.
+		 */
+		private function clear_user_ics_secret( $user_id ) {
+			$meta_key = self::usermeta_key_prefix . 'ics_secret';
+			if ( '' !== (string) $this->get_user_meta( $user_id, $meta_key, true ) ) {
+				$this->update_user_meta( $user_id, $meta_key, '' );
+			}
+		}
+
+		/**
+		 * Clear a user's .ics feed secret when they reset their password.
+		 *
+		 * @param WP_User $user The user whose password was reset.
+		 */
+		public function clear_ics_secret_after_password_reset( $user ) {
+			$this->clear_user_ics_secret( $user->ID );
+		}
+
+		/**
+		 * Clear a user's .ics feed secret when a profile update changes their password.
+		 *
+		 * @param int     $user_id       The updated user.
+		 * @param WP_User $old_user_data The user's data before the update.
+		 */
+		public function clear_ics_secret_on_profile_update( $user_id, $old_user_data ) {
+			if ( get_userdata( $user_id )->user_pass !== $old_user_data->user_pass ) {
+				$this->clear_user_ics_secret( $user_id );
+			}
+		}
+
+		/**
+		 * Clear a user's .ics feed secret when their password is set directly.
+		 *
+		 * WordPress also sets the unchanged password at login when it upgrades a hash, so a password
+		 * that matches the previous hash keeps the secret.
+		 *
+		 * @param string       $password      The plaintext password.
+		 * @param int          $user_id       The user whose password was set.
+		 * @param WP_User|null $old_user_data The user's data before the change. Not passed before WordPress 6.7.
+		 */
+		public function clear_ics_secret_on_set_password( $password, $user_id, $old_user_data = null ) {
+			if ( $old_user_data && wp_check_password( $password, $old_user_data->user_pass ) ) {
+				return;
+			}
+			$this->clear_user_ics_secret( $user_id );
 		}
 
 		/**
@@ -491,6 +609,19 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			// moving a post on the calendar stays a planning action rather than scheduling it, unless the
 			// site opts in to drag-to-schedule via the filter.
 			$has_publish_timestamp = '0000-00-00 00:00:00' !== $post->post_date_gmt;
+			/**
+			 * Filters whether the calendar may give a post a fixed publish time.
+			 *
+			 * By default, a post with a floating date ("publish immediately") keeps it floating
+			 * when dragged to another day, and posts created from the calendar get a floating
+			 * date. Returning true sets the post's GMT date in both cases. Posts that already
+			 * have a fixed publish time, such as scheduled posts, always keep it in step with
+			 * the new date when dragged, whatever this filter returns.
+			 *
+			 * @since 0.7
+			 *
+			 * @param bool $allow Whether to set the publish timestamp. Default false.
+			 */
 			if ( $has_publish_timestamp || apply_filters( 'ef_calendar_allow_ajax_to_set_timestamp', false ) ) {
 				$new_values['post_date_gmt'] = get_gmt_from_date( $new_values['post_date'] );
 			}
@@ -542,7 +673,8 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			$user_key = sanitize_text_field( wp_unslash( $_GET['user_key'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public feed validated by per-user secret below.
 
 			$feed_user = get_user_by( 'login', $login );
-			$view_cap  = apply_filters( 'ef_view_calendar_cap', 'ef_view_calendar' );
+			/** This filter is documented in modules/calendar/calendar.php */
+			$view_cap = apply_filters( 'ef_view_calendar_cap', 'ef_view_calendar' );
 
 			$stored_secret = ( $feed_user && user_can( $feed_user, $view_cap ) )
 				? (string) $this->get_user_meta( $feed_user->ID, self::usermeta_key_prefix . 'ics_secret', true )
@@ -571,15 +703,41 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 					// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Public feed validated by per-user secret; sanitized by sanitize_filter().
 					$value = $this->sanitize_filter( $filter, $_GET[ $filter ] );
 					if ( false !== $value ) {
-						$post_query_args[ $filter ] = $value;
+						// The calendar query reads the post type from 'post_type', as the calendar screen passes it.
+						$post_query_args[ 'cpt' === $filter ? 'post_type' : $filter ] = $value;
 					}
 				}
 			}
 
-			// Set the start date for the posts_where filter.
+			/**
+			 * Filters the first day the iCal feed covers.
+			 *
+			 * The feed runs from this date for the number of weeks set by the
+			 * {@see 'ef_calendar_total_weeks'} filter. The date is moved back to the start of
+			 * its week before the query runs.
+			 *
+			 * @since 0.8
+			 *
+			 * @param string $start_date Date string that `strtotime()` can parse. Default the start
+			 *                           of the current week, as Y-m-d.
+			 */
 			// phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- Used for date calculation in calendar context.
 			$this->start_date = apply_filters( 'ef_calendar_ics_subscription_start_date', $this->get_beginning_of_week( date( 'Y-m-d', current_time( 'timestamp' ) ) ) );
 
+			/**
+			 * Filters the number of weeks the calendar screen or the iCal feed covers.
+			 *
+			 * Runs once per calendar page load and once per feed request. Return a positive
+			 * integer; it isn't limited to 12. On the calendar screen, the Previous and Next
+			 * buttons still move by the user's own "Number of weeks" value, not the filtered one.
+			 *
+			 * @since 0.7
+			 *
+			 * @param int    $total_weeks Number of weeks. On the calendar screen, the user's "Number of
+			 *                            weeks" filter value. In the iCal feed, 6.
+			 * @param string $context     Where the calendar is shown: 'dashboard' for the calendar
+			 *                            screen, 'ics_subscription' for the iCal feed.
+			 */
 			$this->total_weeks = apply_filters( 'ef_calendar_total_weeks', $this->total_weeks, 'ics_subscription' );
 
 			$formatted_posts = array();
@@ -740,6 +898,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			}
 
 			// Any calendar-capable user may rotate their own feed token (per-user revocation).
+			/** This filter is documented in modules/calendar/calendar.php */
 			$view_cap = apply_filters( 'ef_view_calendar_cap', 'ef_view_calendar' );
 			if ( ! current_user_can( $view_cap ) ) {
 				wp_die( esc_html( $this->module->messages['invalid-permissions'] ) );
@@ -752,7 +911,43 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			// Mint a fresh secret for the current user only; other users' feed URLs are unaffected.
 			$this->update_user_meta( get_current_user_id(), self::usermeta_key_prefix . 'ics_secret', wp_generate_password( 32, false ) );
 
-			wp_safe_redirect( add_query_arg( 'message', 'key-regenerated', menu_page_url( $this->module->settings_slug, false ) ) );
+			// The link is on both the calendar and the settings page, so return to the one it was used on.
+			$redirect_to = wp_get_referer();
+			if ( ! $redirect_to ) {
+				$redirect_to = admin_url( 'index.php?page=' . $this->module->slug );
+			}
+			wp_safe_redirect( add_query_arg( 'message', 'key-regenerated', $redirect_to ) );
+			exit;
+		}
+
+		/**
+		 * Handle a request to regenerate the calendar feed secrets of all users on this site
+		 */
+		public function handle_regenerate_all_calendar_feed_secrets() {
+
+			if ( ! isset( $_GET['action'] ) || 'ef_calendar_regenerate_all_calendar_feed_secrets' !== $_GET['action'] ) {
+				return;
+			}
+
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_die( esc_html( $this->module->messages['invalid-permissions'] ) );
+			}
+
+			if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'ef-regenerate-all-ics-keys' ) ) {
+				wp_die( esc_html( $this->module->messages['nonce-failed'] ) );
+			}
+
+			$user_ids = get_users(
+				array(
+					'fields'   => 'ID',
+					'meta_key' => self::usermeta_key_prefix . 'ics_secret', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Only runs on an explicit administrator request.
+				)
+			);
+			foreach ( $user_ids as $user_id ) {
+				$this->clear_user_ics_secret( $user_id );
+			}
+
+			wp_safe_redirect( add_query_arg( 'message', 'keys-regenerated', admin_url( 'admin.php?page=' . $this->module->settings_slug ) ) );
 			exit;
 		}
 
@@ -823,6 +1018,22 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			// Set the start date as the beginning of the week, according to blog settings.
 			$filters['start_date'] = $this->get_beginning_of_week( $filters['start_date'] );
 
+			/**
+			 * Filters the current user's calendar filter selections.
+			 *
+			 * Runs each time the calendar reads the selections, after values from the URL have
+			 * been sanitized and merged with the user's saved values. The result is saved to the
+			 * user's meta, used to build the calendar query and start date, and passed to the
+			 * calendar's React filter controls. Return an array with the same keys.
+			 *
+			 * @since 0.8
+			 *
+			 * @param array $filters     Filter values, with keys 'post_status', 'cpt', 'cat', 'author',
+			 *                           'num_weeks' and 'start_date'. 'start_date' is a Y-m-d date
+			 *                           already moved back to the start of its week.
+			 * @param array $old_filters The user's previously saved filter values, merged over the
+			 *                           defaults, with the same keys.
+			 */
 			$filters = apply_filters( 'ef_calendar_filter_values', $filters, $old_filters );
 
 			$this->update_user_meta( $current_user->ID, self::usermeta_key_prefix . 'filters', $filters );
@@ -841,12 +1052,21 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 
 			// Total number of weeks to display on the calendar. Run it through a filter in case we want to override the
 			// user's standard.
+			/** This filter is documented in modules/calendar/calendar.php */
 			$this->total_weeks = apply_filters( 'ef_calendar_total_weeks', $filters['num_weeks'], 'dashboard' );
 
 			$dotw = array(
 				'Sat',
 				'Sun',
 			);
+			/**
+			 * Filters which days of the week get the `weekend-day` class on the calendar screen.
+			 *
+			 * @since 0.7
+			 *
+			 * @param string[] $dotw Three-letter English day abbreviations, as produced by
+			 *                       `date( 'D' )`. Default array( 'Sat', 'Sun' ).
+			 */
 			$dotw = apply_filters( 'ef_calendar_weekend_days', $dotw );
 
 			// For generating the WP Query objects later on.
@@ -879,6 +1099,11 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			</div><!-- /Calendar Title -->
 
 			<?php
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Rendering only; the regenerate request verifies its own nonce.
+			if ( isset( $_GET['message'] ) && 'key-regenerated' === $_GET['message'] ) {
+				wp_admin_notice( esc_html( $this->module->messages['key-regenerated'] ), array( 'type' => 'success' ) );
+			}
+
 				// Handle posts that have been trashed or untrashed.
 				// phpcs:disable WordPress.Security.NonceVerification.Recommended -- These GET params are set by WordPress core's trash/untrash actions.
 			if ( isset( $_GET['trashed'] ) || isset( $_GET['untrashed'] ) ) {
@@ -886,7 +1111,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				if ( isset( $_GET['trashed'] ) && (int) $_GET['trashed'] ) {
 					$trashed_count = (int) $_GET['trashed'];
 					/* translators: %d: number of posts trashed */
-					echo esc_html( sprintf( _n( '%d post moved to the trash.', '%d posts moved to the trash.', $trashed_count, 'edit-flow' ), number_format_i18n( $trashed_count ) ) );
+					echo esc_html( sprintf( _n( '%d post moved to the trash.', '%d posts moved to the trash.', $trashed_count, 'edit-flow' ), $trashed_count ) );
 
 					// Only build an Undo link from strictly-numeric ids; a
 					// user-crafted value must not be able to inject extra
@@ -913,7 +1138,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				if ( isset( $_GET['untrashed'] ) && (int) $_GET['untrashed'] ) {
 					$untrashed_count = (int) $_GET['untrashed'];
 					/* translators: %d: number of posts restored */
-					echo esc_html( sprintf( _n( '%d post restored from the Trash.', '%d posts restored from the Trash.', $untrashed_count, 'edit-flow' ), number_format_i18n( $untrashed_count ) ) );
+					echo esc_html( sprintf( _n( '%d post restored from the Trash.', '%d posts restored from the Trash.', $untrashed_count, 'edit-flow' ), $untrashed_count ) );
 					unset( $_GET['untrashed'] );
 				}
 				echo '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -936,6 +1161,15 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				$table_classes[] = 'three-weeks-showing';
 			}
 
+				/**
+				 * Filters the CSS classes on the calendar's table.
+				 *
+				 * @since 0.7
+				 *
+				 * @param string[] $table_classes Class names. Default 'one-week-showing', 'two-weeks-showing'
+				 *                                or 'three-weeks-showing' when that many weeks are shown,
+				 *                                otherwise empty.
+				 */
 				$table_classes = apply_filters( 'ef_calendar_table_classes', $table_classes );
 			?>
 			<table id="ef-calendar-view" class="<?php echo esc_attr( implode( ' ', $table_classes ) ); ?>">
@@ -1026,6 +1260,18 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 							$td_classes[] = 'last-day';
 						}
 
+						/**
+						 * Filters the CSS classes on each day's table cell.
+						 *
+						 * Keep 'day-unit': the calendar's scripts rely on it for dragging, inline edits
+						 * and "Show more".
+						 *
+						 * @since 0.7
+						 *
+						 * @param string[] $td_classes       Class names. Always includes 'day-unit'; also
+						 *                                   'weekend-day', 'today' and 'last-day' where they apply.
+						 * @param string   $week_single_date The day, as Y-m-d.
+						 */
 						$td_classes = apply_filters( 'ef_calendar_table_td_classes', $td_classes, $week_single_date );
 						// phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- Used for date comparison in calendar display.
 						$is_today = date( 'Y-m-d', current_time( 'timestamp' ) ) == $week_single_date;
@@ -1040,9 +1286,35 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 						<?php
 						$this->hidden = 0;
 						if ( ! empty( $week_posts[ $week_single_date ] ) ) {
+							/**
+							 * Filters the posts shown on a single day of the calendar screen.
+							 *
+							 * Despite its name, it runs once per day, and only for days that have at least one
+							 * post, after the posts have been sorted by status. It doesn't affect the iCal feed.
+							 *
+							 * @since 0.7.1
+							 *
+							 * @param WP_Post[] $posts            The day's posts, in display order.
+							 * @param string    $week_single_date The day, as Y-m-d.
+							 */
 							$week_posts[ $week_single_date ] = apply_filters( 'ef_calendar_posts_for_week', $week_posts[ $week_single_date ], $week_single_date );
 
 							foreach ( $week_posts[ $week_single_date ] as $num => $post ) {
+								/**
+								 * Filters the HTML for a single post on the calendar screen before the default is built.
+								 *
+								 * Return a non-empty string to replace the default list item for this post, or an
+								 * empty value to keep the default. The string is printed without escaping. A
+								 * replaced item doesn't count towards the "Show more" link.
+								 *
+								 * @since 0.8.3
+								 *
+								 * @param string      $html             HTML for the post item. Default empty.
+								 * @param EF_Calendar $calendar         The calendar module instance.
+								 * @param int         $num              The post's position in the day's list, starting at 0.
+								 * @param WP_Post     $post             The post.
+								 * @param string      $week_single_date The day, as Y-m-d.
+								 */
 								$output = apply_filters( 'ef_pre_calendar_single_date_item_html', '', $this, $num, $post, $week_single_date );
 								if ( ! $output ) {
 									$output = $this->generate_post_li_html( $post, $week_single_date, $num );
@@ -1053,23 +1325,22 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 						?>
 					</ul>
 						<?php if ( $this->hidden ) : ?>
-						<a class="show-more" href="#"><?php /* translators: %d = number of posts to show */ printf( esc_html__( 'Show %d more', 'edit-flow' ), absint( $this->hidden ) ); ?></a>
+						<a class="show-more" href="#"><?php /* translators: %s: number of posts to show */ printf( esc_html( _n( 'Show %s more', 'Show %s more', absint( $this->hidden ), 'edit-flow' ) ), esc_html( number_format_i18n( absint( $this->hidden ) ) ) ); ?></a>
 					<?php endif; ?>
 
 						<?php
 						if ( current_user_can( $this->create_post_cap ) ) :
-							$date_formatted = date( 'D, M jS, Y', strtotime( $week_single_date ) );
+							$date_formatted = date_i18n( get_option( 'date_format' ), strtotime( $week_single_date ) );
 							?>
 
 						<form method="POST" class="post-insert-dialog">
-							<?php /* translators: %1$s = post type name, %2$s = date */ ?>
-							<h1><?php printf( esc_html__( 'Schedule a %1$s for %2$s', 'edit-flow' ), esc_html( $this->get_quick_create_post_type_name() ), esc_html( $date_formatted ) ); ?></h1>
-							<?php /* translators: %s = post type name */ ?>
-							<input type="text" class="post-insert-dialog-post-title" name="post-insert-dialog-post-title" placeholder="<?php echo esc_attr( sprintf( _x( '%s Title', 'post type name', 'edit-flow' ), $this->get_quick_create_post_type_name() ) ); ?>">
+							<?php /* translators: 1: the post type's "Add New Post" label, 2: date */ ?>
+							<h1><?php printf( esc_html__( '%1$s on %2$s', 'edit-flow' ), esc_html( $this->get_quick_create_post_type_label( 'add_new_item' ) ), esc_html( $date_formatted ) ); ?></h1>
+							<input type="text" class="post-insert-dialog-post-title" name="post-insert-dialog-post-title" placeholder="<?php esc_attr_e( 'Title', 'edit-flow' ); ?>">
 							<input type="hidden" class="post-insert-dialog-post-date" name="post-insert-dialog-post-title" value="<?php echo esc_attr( $week_single_date ); ?>">
 							<div class="post-insert-dialog-controls">
-								<input type="submit" class="button left" value="<?php /* translators: %s = post type name */ echo esc_attr( sprintf( _x( 'Create %s', 'post type name', 'edit-flow' ), $this->get_quick_create_post_type_name() ) ); ?>">
-								<a class="post-insert-dialog-edit-post-link" href="#"><?php /* translators: %s = post type name */ echo esc_html( sprintf( _x( 'Edit %s', 'post type name', 'edit-flow' ), $this->get_quick_create_post_type_name() ) ); ?>&nbsp;&raquo;</a>
+								<input type="submit" class="button left" value="<?php echo esc_attr_x( 'Create', 'button', 'edit-flow' ); ?>">
+								<a class="post-insert-dialog-edit-post-link" href="#"><?php echo esc_html( $this->get_quick_create_post_type_label( 'edit_item' ) ); ?>&nbsp;&raquo;</a>
 							</div>
 							<div class="spinner">&nbsp;</div>
 						</form>
@@ -1127,12 +1398,37 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			}
 
 			// Hide posts over a certain number to prevent clutter, unless user is only viewing 1 or 2 weeks.
+			/**
+			 * Filters how many posts a day shows before the rest are hidden behind a "Show more" link.
+			 *
+			 * Posts are only hidden when the calendar shows more than two weeks. Positions count
+			 * from zero, so with the default of 4 the fifth and later posts get the 'hidden' class.
+			 *
+			 * @since 0.8
+			 *
+			 * @param int $max_visible_posts_per_date Number of visible posts. Default 4.
+			 */
 			$max_visible_posts = apply_filters( 'ef_calendar_max_visible_posts_per_date', $this->max_visible_posts_per_date );
 
 			if ( $num >= $max_visible_posts && $this->total_weeks > 2 ) {
 				$post_classes[] = 'hidden';
 				++$this->hidden;
 			}
+			/**
+			 * Filters the CSS classes on a post's list item in the calendar.
+			 *
+			 * Runs for every post item, including the one returned after quick-creating a post.
+			 * Removing 'sortable' stops the post from being dragged. Adding it doesn't let a user
+			 * move a post they can't edit: the server still checks permissions on every move.
+			 *
+			 * @since 0.7
+			 *
+			 * @param string[] $post_classes Class names. Always includes 'day-item' and
+			 *                               'custom-status-{status}'; also 'sortable', 'is-published'
+			 *                               and 'hidden' where they apply.
+			 * @param string   $post_date    The day, as Y-m-d.
+			 * @param int      $post_id      The post ID.
+			 */
 			$post_classes = apply_filters( 'ef_calendar_table_td_li_classes', $post_classes, $post_date, $post->ID );
 
 			?>
@@ -1144,7 +1440,18 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 					<div class="inner">
 						<span class="item-headline post-title"><strong><?php echo esc_html( _draft_or_post_title( $post->ID ) ); ?></strong></span>
 					</div>
-					<?php do_action( 'ef_calendar_item_html', $post->ID ); ?>
+					<?php
+					/**
+					 * Fires inside each post's always-visible area on the calendar screen.
+					 *
+					 * Runs after the status and title. Print any extra markup to show on the item.
+					 *
+					 * @since 0.9
+					 *
+					 * @param int $post_id The post ID.
+					 */
+					do_action( 'ef_calendar_item_html', $post->ID );
+					?>
 				</div>
 				<div class="item-inner">
 					<?php $this->get_inner_information( $this->get_post_information_fields( $post ), $post ); ?>
@@ -1194,29 +1501,54 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 						<?php endif; ?>
 					</tr>
 				<?php endforeach; ?>
-				<?php do_action( 'ef_calendar_item_additional_html', $post->ID ); ?>
+				<?php
+				/**
+				 * Fires at the end of the details table in each post's pop-up on the calendar screen.
+				 *
+				 * Runs after the information fields. The output goes inside a `<table>`, so print
+				 * `<tr>` rows.
+				 *
+				 * @since 0.7
+				 *
+				 * @param int $post_id The post ID.
+				 */
+				do_action( 'ef_calendar_item_additional_html', $post->ID );
+				?>
 			</table>
 			<?php
 				$post_type_object = get_post_type_object( $post->post_type );
 				$item_actions     = array();
 			if ( $this->current_user_can_modify_post( $post ) ) {
 				// Edit this post.
-				$item_actions['edit'] = '<a href="' . get_edit_post_link( $post->ID, true ) . '" title="' . esc_attr( __( 'Edit this item', 'edit-flow' ) ) . '">' . __( 'Edit', 'edit-flow' ) . '</a>';
+				$item_actions['edit'] = '<a href="' . esc_url( get_edit_post_link( $post->ID, true ) ) . '" title="' . esc_attr__( 'Edit this item', 'edit-flow' ) . '">' . esc_html__( 'Edit', 'edit-flow' ) . '</a>';
 				// Trash this post.
-				$item_actions['trash'] = '<a href="' . get_delete_post_link( $post->ID ) . '" title="' . esc_attr__( 'Trash this item', 'edit-flow' ) . '">' . __( 'Trash', 'edit-flow' ) . '</a>';
+				$item_actions['trash'] = '<a href="' . esc_url( get_delete_post_link( $post->ID ) ) . '" title="' . esc_attr__( 'Trash this item', 'edit-flow' ) . '">' . esc_html_x( 'Trash', 'verb', 'edit-flow' ) . '</a>';
 				// Preview/view this post.
 				if ( ! in_array( $post->post_status, $this->published_statuses ) ) {
 					/* translators: %s: post title */
-					$item_actions['view'] = '<a href="' . esc_url( apply_filters( 'preview_post_link', add_query_arg( 'preview', 'true', get_permalink( $post->ID ) ), $post ) ) . '" title="' . esc_attr( sprintf( __( 'Preview &#8220;%s&#8221;', 'edit-flow' ), $post->post_title ) ) . '" rel="permalink">' . __( 'Preview', 'edit-flow' ) . '</a>';
+					$item_actions['view'] = '<a href="' . esc_url( apply_filters( 'preview_post_link', add_query_arg( 'preview', 'true', get_permalink( $post->ID ) ), $post ) ) . '" title="' . esc_attr( sprintf( __( 'Preview &#8220;%s&#8221;', 'edit-flow' ), $post->post_title ) ) . '" rel="permalink">' . esc_html__( 'Preview', 'edit-flow' ) . '</a>';
 				} elseif ( 'trash' != $post->post_status ) {
 					/* translators: %s: post title */
-					$item_actions['view'] = '<a href="' . get_permalink( $post->ID ) . '" title="' . esc_attr( sprintf( __( 'View &#8220;%s&#8221;', 'edit-flow' ), $post->post_title ) ) . '" rel="permalink">' . __( 'View', 'edit-flow' ) . '</a>';
+					$item_actions['view'] = '<a href="' . esc_url( get_permalink( $post->ID ) ) . '" title="' . esc_attr( sprintf( __( 'View &#8220;%s&#8221;', 'edit-flow' ), $post->post_title ) ) . '" rel="permalink">' . esc_html__( 'View', 'edit-flow' ) . '</a>';
 				}
 				// Save metadata.
 				/* translators: %s: post title */
-				$item_actions['save hidden'] = '<a href="#savemetadata" id="save-editorial-metadata" class="post-' . esc_attr( $post->ID ) . '" title="' . esc_attr( sprintf( __( 'Save &#8220;%s&#8221;', 'edit-flow' ), $post->post_title ) ) . '" >' . __( 'Save', 'edit-flow' ) . '</a>';
+				$item_actions['save hidden'] = '<a href="#savemetadata" id="save-editorial-metadata" class="post-' . esc_attr( $post->ID ) . '" title="' . esc_attr( sprintf( __( 'Save &#8220;%s&#8221;', 'edit-flow' ), $post->post_title ) ) . '" >' . esc_html__( 'Save', 'edit-flow' ) . '</a>';
 			}
-				// Allow other plugins to add actions.
+				/**
+				 * Filters the action links at the bottom of each post's pop-up on the calendar screen.
+				 *
+				 * Each link is printed without escaping inside a `<span>` with its key as the class.
+				 * 'save hidden' is printed separately and shown only while a field is being edited;
+				 * removing it stops inline edits from being saved.
+				 *
+				 * @since 0.7
+				 *
+				 * @param array $item_actions Link HTML keyed by CSS class. If the user can modify the
+				 *                            post: 'edit', 'trash', 'view' and 'save hidden'. Otherwise
+				 *                            empty.
+				 * @param int   $post_id      The post ID.
+				 */
 				$item_actions = apply_filters( 'ef_calendar_item_actions', $item_actions, $post->ID );
 			if ( count( $item_actions ) ) {
 				// Separate the save action to render it on its own row.
@@ -1273,17 +1605,22 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				case 'checkbox':
 					$output = '<select class="metadata-edit">';
 
-					if ( 'No' == $value ) {
-						$output .= '<option value="0">No</option><option value="1">Yes</option>';
+					// $value is the translated display value from EF_Editorial_Metadata::get_editorial_metadata_value_output().
+					if ( __( 'No', 'edit-flow' ) === $value ) {
+						$output .= '<option value="0">' . esc_html__( 'No', 'edit-flow' ) . '</option><option value="1">' . esc_html__( 'Yes', 'edit-flow' ) . '</option>';
 					} else {
-						$output .= '<option value="1">Yes</option><option value="0">No</option>';
+						$output .= '<option value="1">' . esc_html__( 'Yes', 'edit-flow' ) . '</option><option value="0">' . esc_html__( 'No', 'edit-flow' ) . '</option>';
 					}
 
 					$output .= '</select>';
 
 					return $output;
 				case 'user':
-					return wp_dropdown_users( array( 'echo' => false ) );
+					// The dropdown is the same for every post, so build it once per request rather than querying all users per post.
+					if ( null === $this->user_dropdown_html ) {
+						$this->user_dropdown_html = wp_dropdown_users( array( 'echo' => false ) );
+					}
+					return $this->user_dropdown_html;
 				case 'taxonomy':
 					return '<input type="text" class="metadata-edit-' . esc_attr( $type ) . '" value="' . esc_attr( $value ) . '" />';
 			}
@@ -1323,12 +1660,12 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			if ( in_array( $post->post_status, $published_statuses ) ) {
 				if ( 'future' == $post->post_status ) {
 					$information_fields['post_date'] = array(
-						'label' => __( 'Scheduled', 'edit-flow' ),
+						'label' => _x( 'Scheduled', 'post status', 'edit-flow' ),
 						'value' => get_the_time( null, $post->ID ),
 					);
 				} else {
 					$information_fields['post_date'] = array(
-						'label' => __( 'Published', 'edit-flow' ),
+						'label' => _x( 'Published', 'post status', 'edit-flow' ),
 						'value' => get_the_time( null, $post->ID ),
 					);
 				}
@@ -1384,10 +1721,50 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				}
 			}
 
+			/**
+			 * Filters the details shown for a post on the calendar screen and in the iCal feed.
+			 *
+			 * Sets the rows in the calendar pop-up and the DESCRIPTION of each event in the iCal
+			 * feed. 'label' and 'value' must be strings; they are escaped as plain text. Only set
+			 * 'editable' on a field whose 'type' the calendar can save.
+			 *
+			 * @since 0.7
+			 *
+			 * @param array $information_fields Fields keyed by name. Each is an array with 'label' and
+			 *                                  'value', and optionally 'type' and 'editable'. Default
+			 *                                  keys include 'author', 'post_type', 'post_date' and
+			 *                                  'tax_{taxonomy}', where they apply.
+			 * @param int   $post_id            The post ID.
+			 */
 			$information_fields = apply_filters( 'ef_calendar_item_information_fields', $information_fields, $post->ID );
 			foreach ( $information_fields as $field => $values ) {
 				// Allow filters to hide empty fields or to hide any given individual field. Hide empty fields by default.
+				/**
+				 * Filters whether fields with an empty value are left out of a post's details.
+				 *
+				 * Runs once for each field of each post. A value is empty if `empty()` says so, which
+				 * includes '0'. Return false to keep empty fields, shown as "None" on the calendar
+				 * screen.
+				 *
+				 * @since 0.7
+				 *
+				 * @param bool $hide    Whether to hide empty fields. Default true.
+				 * @param int  $post_id The post ID.
+				 */
 				if ( ( apply_filters( 'ef_calendar_hide_empty_item_information_fields', true, $post->ID ) && empty( $values['value'] ) )
+					/**
+					 * Filters whether to hide a named field from a post's details.
+					 *
+					 * The dynamic portion of the hook name, `$field`, refers to the field's key, such as
+					 * 'author', 'post_type', 'post_date', 'tax_{taxonomy}' or 'editorial-metadata-{term slug}'.
+					 * Applies on the calendar screen and in the iCal feed. Not called for a field already
+					 * hidden for being empty.
+					 *
+					 * @since 0.7
+					 *
+					 * @param bool $hide    Whether to hide the field. Default false.
+					 * @param int  $post_id The post ID.
+					 */
 					|| apply_filters( "ef_calendar_hide_{$field}_item_information_field", false, $post->ID ) ) {
 					unset( $information_fields[ $field ] );
 				}
@@ -1430,6 +1807,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				'post_type'      => $supported_post_types,
 				// phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Calendar needs to show all posts for the week.
 				'posts_per_page' => 200,
+				'no_found_rows'  => true,
 			);
 
 			$args = array_merge( $defaults, $args );
@@ -1439,6 +1817,16 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				$args['post_status'] = '';
 				$post_stati          = wp_filter_object_list( $this->get_calendar_post_stati(), array( 'name' => 'publish' ), 'not' );
 
+				/**
+				 * Filters whether the "Unpublished" status filter includes scheduled posts.
+				 *
+				 * Only runs when a user picks "Unpublished" on the calendar screen. The Story Budget
+				 * module applies the same filter.
+				 *
+				 * @since 0.6.3
+				 *
+				 * @param bool $show Whether to include scheduled ('future') posts. Default false.
+				 */
 				if ( ! apply_filters( 'ef_show_scheduled_as_unpublished', false ) ) {
 					$post_stati = wp_filter_object_list( $post_stati, array( 'name' => 'future' ), 'not' );
 				}
@@ -1460,7 +1848,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			}
 
 			$beginning_date = $this->get_beginning_of_week( $this->start_date, 'Y-m-d', $this->current_week );
-			$ending_date    = date( 'Y-m-d', strtotime( $beginning_date ) + WEEK_IN_SECONDS );
+			$ending_date    = $this->get_ending_of_week( $beginning_date );
 
 			$args['date_query'] = array(
 				'after'     => $beginning_date,
@@ -1468,7 +1856,20 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				'inclusive' => true,
 			);
 
-			// Filter for an end user to implement any of their own query args.
+			/**
+			 * Filters the WP_Query arguments used to fetch one week of calendar posts.
+			 *
+			 * Runs once per week shown, on the calendar screen and in the iCal feed. In the iCal
+			 * feed, if the feed's user can't edit others' posts, 'author' is set to that user
+			 * after this filter runs, so it can't widen the feed to other authors' posts.
+			 *
+			 * @since 0.6.5
+			 *
+			 * @param array  $args    WP_Query arguments: 'post_status', 'cat', 'author', 'post_type',
+			 *                        'posts_per_page' (default 200) and a 'date_query' covering one week.
+			 * @param string $context Where the posts are shown: 'dashboard' for the calendar screen,
+			 *                        'ics_subscription' for the iCal feed.
+			 */
 			$args = apply_filters( 'ef_calendar_posts_query_args', $args, $context );
 
 			// In the public .ics subscription context the request runs as the resolved feed user
@@ -1680,9 +2081,11 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			echo '</select>';
 
 
-			$regenerate_url = add_query_arg( 'action', 'ef_calendar_regenerate_calendar_feed_secret', admin_url( 'index.php' ) );
-			$regenerate_url = wp_nonce_url( $regenerate_url, 'ef-regenerate-ics-key' );
-			echo '&nbsp;&nbsp;&nbsp;<a href="' . esc_url( $regenerate_url ) . '">' . esc_html__( 'Regenerate calendar feed secret', 'edit-flow' ) . '</a>';
+			echo '&nbsp;&nbsp;&nbsp;' . wp_kses_post( $this->get_regenerate_link() );
+
+			$regenerate_all_url = add_query_arg( 'action', 'ef_calendar_regenerate_all_calendar_feed_secrets', admin_url( 'index.php' ) );
+			$regenerate_all_url = wp_nonce_url( $regenerate_all_url, 'ef-regenerate-all-ics-keys' );
+			echo '&nbsp;&nbsp;&nbsp;<a href="' . esc_url( $regenerate_all_url ) . '">' . esc_html__( 'Regenerate calendar feed secrets for all users', 'edit-flow' ) . '</a>';
 		}
 
 		/**
@@ -1760,7 +2163,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			$post_title = isset( $_POST['ef_insert_title'] ) ? sanitize_text_field( $_POST['ef_insert_title'] ) : null;
 
 			if ( ! $post_title ) {
-				$post_title = esc_html__( 'Untitled', 'edit-flow' );
+				$post_title = __( 'Untitled', 'edit-flow' );
 			}
 
 			$post_date = sanitize_text_field( $_POST['ef_insert_date'] );
@@ -1778,6 +2181,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			// By default, adding a post to the calendar won't set the timestamp.
 			// If the user desires that to be the behavior, they can set the result of this filter to 'true'.
 			// With how WordPress works internally, setting 'post_date_gmt' will set the timestamp.
+			/** This filter is documented in modules/calendar/calendar.php */
 			if ( apply_filters( 'ef_calendar_allow_ajax_to_set_timestamp', false ) ) {
 				$post_placeholder['post_date_gmt'] = get_gmt_from_date( $post_placeholder['post_date'] );
 			}
@@ -1796,6 +2200,21 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			} else {
 				$this->print_ajax_response( 'error', __( 'Post could not be created', 'edit-flow' ) );
 			}
+		}
+
+		/**
+		 * Returns a label of the post type that is quick-created on the calendar.
+		 *
+		 * Whole labels such as "Add New Post" come translated with the right grammar
+		 * for the post type, which a sentence built around its name can't do.
+		 *
+		 * @param string $label Key of the post type's labels object, such as 'edit_item'.
+		 * @return string The label.
+		 */
+		public function get_quick_create_post_type_label( $label ) {
+			$post_type_obj = get_post_type_object( $this->module->options->quick_create_post_type );
+
+			return $post_type_obj && ! empty( $post_type_obj->labels->$label ) ? $post_type_obj->labels->$label : $this->get_quick_create_post_type_name();
 		}
 
 		/**
@@ -1896,6 +2315,13 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 							$this->print_ajax_response( 'error', $this->module->messages['update-error'] );
 						}
 
+						// Only accept taxonomies the calendar displays (see get_post_information_fields()),
+						// and only from users who can assign their terms.
+						$taxonomy = get_taxonomy( $metadata_term );
+						if ( ! $taxonomy->public || ! $taxonomy->label || ! current_user_can( $taxonomy->cap->assign_terms ) ) {
+							$this->print_ajax_response( 'error', $this->module->messages['invalid-permissions'] );
+						}
+
 						// Resolve the submitted value(s) to EXISTING term IDs only. This endpoint
 						// must not create new terms: passing free-text names to wp_set_post_terms()
 						// would let any user who can edit a single post create arbitrary taxonomy
@@ -1951,8 +2377,19 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			$select_filter_names['cat']         = 'cat';
 			$select_filter_names['author']      = 'author';
 			$select_filter_names['type']        = 'cpt';
-			$select_filter_name['num_weeks']    = 'num_weeks';
 
+			/**
+			 * Filters the query string parameters the iCal feed reads to narrow its posts.
+			 *
+			 * The calendar screen doesn't use it. The feed always ignores 'post_status' and
+			 * 'author', and ignores any name it has no sanitizer for, so this filter can remove
+			 * parameters but can't add new ones.
+			 *
+			 * @since 0.8
+			 *
+			 * @param array $select_filter_names Parameter names. Default array( 'post_status' => 'post_status',
+			 *                                   'cat' => 'cat', 'author' => 'author', 'type' => 'cpt' ).
+			 */
 			return apply_filters( 'ef_calendar_filter_names', $select_filter_names );
 		}
 
@@ -2081,11 +2518,23 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			$final_statuses = [];
 
 			foreach ( $post_stati as $status ) {
-				if ( ! empty( $custom_status_slug_keys[ $status->name ] ) ) {
+				if ( isset( $custom_status_slug_keys[ $status->name ] ) ) {
 					$final_statuses[] = $status;
 				}
 			}
 
+			/**
+			 * Filters the post statuses the calendar knows about.
+			 *
+			 * The list populates the status filter dropdown, validates the status filter value,
+			 * sets the order of posts within each day, and defines which statuses the
+			 * "Unpublished" filter option covers. Each object needs at least 'name' and 'label'.
+			 *
+			 * @since 0.9.5
+			 *
+			 * @param object[] $final_statuses Post status objects. Default Edit Flow's custom statuses,
+			 *                                 plus 'future' and 'publish'.
+			 */
 			return apply_filters( 'ef_calendar_post_stati', $final_statuses );
 		}
 
@@ -2095,12 +2544,25 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 		 * @return array Array of WP_User objects.
 		 */
 		public function get_calendar_users() {
+			// Only the ID and display name are used, so skip loading every user's meta and capabilities.
 			$users_args = array(
 				'orderby' => 'display_name',
 				'order'   => 'ASC',
 				'blog_id' => get_current_blog_id(),
+				'fields'  => array( 'ID', 'display_name' ),
 			);
 
+			/**
+			 * Filters the get_users() arguments for the calendar's author filter dropdown.
+			 *
+			 * The calendar reads 'ID' and 'display_name' from each user, so don't set 'fields'
+			 * to a single field.
+			 *
+			 * @since 0.9.6
+			 *
+			 * @param array $users_args get_users() arguments. Default orders by display name and
+			 *                          limits to the current site.
+			 */
 			$users_args = apply_filters( 'ef_calendar_dropdown_users_args', $users_args );
 
 			return get_users( $users_args );
@@ -2138,7 +2600,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				'USERS'             => array_map(
 					function ( $item ) {
 						return array(
-							'id'           => $item->ID,
+							'id'           => (int) $item->ID,
 							'display_name' => $item->display_name,
 						);
 					},
@@ -2159,6 +2621,18 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				'WP_VERSION'        => $wp_version,
 			);
 
+			/**
+			 * Filters the configuration passed to the calendar's React header and filter controls.
+			 *
+			 * Runs when the calendar screen's scripts are enqueued. The result is printed as the
+			 * `EF_CALENDAR` JavaScript global, so it must be encodable as JSON. Keep the default
+			 * keys: the React controls read them.
+			 *
+			 * @since 0.9.6
+			 *
+			 * @param array $config Keys 'POST_STATI', 'USERS', 'CATEGORIES', 'POST_TYPES', 'NUM_WEEKS',
+			 *                      'BEGINNING_OF_WEEK', 'FILTERS', 'PAGE_URL' and 'WP_VERSION'.
+			 */
 			return apply_filters( 'ef_calendar_frontend_config', $config );
 		}
 	} // EF_Calendar

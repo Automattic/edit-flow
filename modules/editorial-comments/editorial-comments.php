@@ -98,8 +98,8 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 
 			wp_enqueue_script( 'edit_flow-post_comment', $this->module_url . 'lib/editorial-comments.js', array( 'jquery', 'wp-ajax-response' ), EDIT_FLOW_VERSION, true );
 			wp_localize_script( 'edit_flow-post_comment', '__ef_localize_post_comment', array(
-				'and'           => esc_html__( 'and', 'edit-flow' ),
 				'none_notified' => esc_html__( 'No one will be notified.', 'edit-flow' ),
+				'empty_comment' => esc_html__( 'Please enter a comment.', 'edit-flow' ),
 			) );
 
 			wp_enqueue_style( 'edit-flow-editorial-comments-css', $this->module_url . 'lib/editorial-comments.css', false, EDIT_FLOW_VERSION, 'all' );
@@ -170,7 +170,7 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 				<?php
 				else :
 					?>
-				<p><?php _e( 'You can add editorial comments to a post once you\'ve saved it for the first time.', 'edit-flow' ); ?></p>
+				<p><?php esc_html_e( 'You can add editorial comments to a post once you\'ve saved it for the first time.', 'edit-flow' ); ?></p>
 					<?php
 				endif;
 				?>
@@ -187,7 +187,7 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 			global $post;
 
 			?>
-		<a href="#" id="ef-comment_respond" onclick="editorialCommentReply.open();return false;" class="button-primary alignright hide-if-no-js" title=" <?php _e( 'Respond to this post', 'edit-flow' ); ?>"><span><?php _e( 'Respond to this post', 'edit-flow' ); ?></span></a>
+		<a href="#" id="ef-comment_respond" onclick="editorialCommentReply.open();return false;" class="button-primary alignright hide-if-no-js" title="<?php esc_attr_e( 'Respond to this post', 'edit-flow' ); ?>"><span><?php esc_html_e( 'Respond to this post', 'edit-flow' ); ?></span></a>
 
 		<!-- Reply form, hidden until reply clicked by user -->
 		<div id="ef-replyrow" style="display: none;">
@@ -205,8 +205,8 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 				<a class="ef-replysave button-primary alignright" href="#comments-form">
 					<span id="ef-replybtn"><?php esc_html_e( 'Submit Response', 'edit-flow' ); ?></span>
 				</a>
-				<a class="ef-replycancel button-secondary alignright" href="#comments-form"><?php _e( 'Cancel', 'edit-flow' ); ?></a>
-				<img alt="Sending comment..." src="<?php echo esc_url( admin_url( '/images/wpspin_light.gif' ) ); ?>" class="alignright" style="display: none;" id="ef-comment_loading" />
+				<a class="ef-replycancel button-secondary alignright" href="#comments-form"><?php esc_html_e( 'Cancel', 'edit-flow' ); ?></a>
+				<img alt="<?php esc_attr_e( 'Sending comment…', 'edit-flow' ); ?>" src="<?php echo esc_url( admin_url( '/images/wpspin_light.gif' ) ); ?>" class="alignright" style="display: none;" id="ef-comment_loading" />
 				<br class="clear" style="margin-bottom:35px;" />
 				<span style="display: none;" class="error"></span>
 			</p>
@@ -229,20 +229,102 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 		 * @return void
 		 */
 		public function maybe_output_comment_meta( $comment_id ) {
+			/**
+			 * Filters whether editorial comments record and show who was notified about them.
+			 *
+			 * Only applies while the Notifications module is enabled. Runs when a comment is
+			 * saved, to decide whether to store the list, and when each comment is shown, to
+			 * decide whether to show it. Return the same value in both places. Returning
+			 * false doesn't stop notifications being sent.
+			 *
+			 * @since 0.8.3
+			 *
+			 * @param bool $show Whether to record and show who was notified. Default true.
+			 */
 			if ( ! $this->module_enabled( 'notifications' ) || ! apply_filters( 'ef_editorial_comments_show_notified_users', true ) ) {
 				return;
 			}
 
-			$notification = get_comment_meta( $comment_id, 'notification_list', true );
+			$notification = $this->get_notified_list( $comment_id );
 
-			if ( empty( $notification ) ) {
+			if ( '' === $notification ) {
 				$message = esc_html__( 'No users or groups were notified.', 'edit-flow' );
 			} else {
-				$message = '<strong>' . esc_html__( 'Notified', 'edit-flow' ) . ':</strong> ' . esc_html( $notification );
+				/* translators: %s: list of notified users and groups */
+				$message = sprintf( esc_html__( 'Notified: %s', 'edit-flow' ), esc_html( $notification ) );
 			}
 
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- It's already been escaped above
 			echo '<p class="ef-notification-meta">' . $message . '</p>';
+		}
+
+		/**
+		 * Get the users and user groups following a post who will be notified of a new comment.
+		 *
+		 * Matches the "will be notified" list in the comment form: followers who can be
+		 * notified and have an email address, other than the commenter, and followed user groups.
+		 *
+		 * @param int $post_id The post ID.
+		 * @return array{users: int[], usergroups: int[]} User IDs and user group term IDs.
+		 */
+		private function get_notified_ids( $post_id ) {
+			global $edit_flow;
+
+			$users = [];
+			foreach ( (array) $edit_flow->notifications->get_following_users( $post_id, 'id' ) as $user_id ) {
+				$user = get_userdata( (int) $user_id );
+				if ( $user && $user->user_email && get_current_user_id() !== $user->ID && $edit_flow->notifications->user_can_be_notified( $user, $post_id ) ) {
+					$users[] = $user->ID;
+				}
+			}
+
+			$usergroups = [];
+			if ( $this->module_enabled( 'user_groups' ) ) {
+				$usergroups = array_map( 'intval', (array) $edit_flow->notifications->get_following_usergroups( $post_id, 'ids' ) );
+			}
+
+			return [
+				'users'      => $users,
+				'usergroups' => $usergroups,
+			];
+		}
+
+		/**
+		 * Get the list of users and user groups notified of a comment, in the current locale.
+		 *
+		 * Names are looked up and joined when shown, so each reader sees the list in
+		 * their own language. Older comments kept the list as the commenter's
+		 * text, which is returned as it is.
+		 *
+		 * @param int $comment_id The comment ID.
+		 * @return string The list, such as "Ann, Bob and Editors", or an empty string.
+		 */
+		public function get_notified_list( $comment_id ) {
+			global $edit_flow;
+
+			$notified = get_comment_meta( $comment_id, 'notified', true );
+			if ( ! is_array( $notified ) ) {
+				return (string) get_comment_meta( $comment_id, 'notification_list', true );
+			}
+
+			$names = [];
+			foreach ( (array) ( $notified['users'] ?? [] ) as $user_id ) {
+				$user = get_userdata( (int) $user_id );
+				if ( $user ) {
+					$names[] = $user->display_name;
+				}
+			}
+			if ( $this->module_enabled( 'user_groups' ) ) {
+				foreach ( (array) ( $notified['usergroups'] ?? [] ) as $usergroup_id ) {
+					$usergroup = $edit_flow->user_groups->get_usergroup_by( 'id', (int) $usergroup_id );
+					if ( $usergroup ) {
+						$names[] = $usergroup->name;
+					}
+				}
+			}
+
+			// wp_sprintf_l() joins the names with core's translated separators.
+			return wp_sprintf( '%l', $names );
 		}
 
 		/**
@@ -300,15 +382,16 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 					 * By default, email addresses are hidden for privacy.
 					 * Return true to show a mailto: link for the comment author.
 					 *
-					 * @since 0.10.1
+					 * @since 0.10.0
 					 *
-					 * @param bool $show_email Whether to show the email link. Default false.
-					 * @param int  $user_id    The comment author's user ID.
+					 * @param bool   $show_email Whether to show the email link. Default false.
+					 * @param string $user_id    The comment author's user ID, as a numeric string.
 					 */
 					$show_email_link = apply_filters( 'ef_editorial_comment_show_email_link', false, $comment->user_id );
-					$comment_author  = $show_email_link
-						? comment_author_email_link( $comment->comment_author )
-						: esc_html( $comment->comment_author );
+					$comment_author  = $show_email_link ? get_comment_author_email_link( $comment->comment_author, '', '', $comment ) : '';
+					if ( '' === $comment_author ) {
+						$comment_author = esc_html( $comment->comment_author );
+					}
 
 					/* translators: 1: comment author name (or email link), 2: the date of the comment, 3: the time of the comment */
 					printf( wp_kses_post( __( '<span class="comment-author">%1$s</span><span class="meta"> said on %2$s at %3$s</span>', 'edit-flow' ) ),
@@ -346,7 +429,7 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 			wp_get_current_user();
 
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-			$parent = absint( $_POST['parent'] );
+			$parent = isset( $_POST['parent'] ) ? absint( $_POST['parent'] ) : 0;
 
 			// Only allow the comment if user can edit post.
 			// @TODO: Consider allowing contributors to add comments as well.
@@ -411,11 +494,23 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 					// phpcs:ignore WordPressVIPMinimum.Variables.ServerVariables.UserControlledHeaders, WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___SERVER__HTTP_USER_AGENT__
 					'comment_agent'        => isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '',
 					'comment_date'         => $time,
-					'comment_date_gmt'     => $time,
+					'comment_date_gmt'     => get_gmt_from_date( $time ),
 					// Set to -1?
 					'comment_approved'     => self::comment_type,
 				);
 
+				/**
+				 * Filters the data for a new editorial comment before it is saved.
+				 *
+				 * Runs after the request has been checked, just before wp_insert_comment().
+				 * The data isn't sanitized again, so sanitize anything added or changed. Keep
+				 * 'comment_type' and 'comment_approved' as they are, or the comment won't show
+				 * in the Editorial Comments box.
+				 *
+				 * @since 0.6.1
+				 *
+				 * @param array $data Comment data for wp_insert_comment().
+				 */
 				$data = apply_filters( 'ef_pre_insert_editorial_comment', $data );
 
 				// Insert comment.
@@ -423,16 +518,27 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 				$comment    = get_comment( $comment_id );
 
 				// Save the list of notified users/usergroups.
+				/** This filter is documented in modules/editorial-comments/editorial-comments.php */
 				if ( $this->module_enabled( 'notifications' ) && apply_filters( 'ef_editorial_comments_show_notified_users', true ) ) {
-					$notification = isset( $_POST['notification'] ) ? sanitize_text_field( $_POST['notification'] ) : '';
-
-					if ( ! empty( $notification ) && __( 'No one will be notified.', 'edit-flow' ) !== $notification ) {
-						add_comment_meta( $comment_id, 'notification_list', $notification );
+					$notified = $this->get_notified_ids( $post_id );
+					if ( $notified['users'] || $notified['usergroups'] ) {
+						add_comment_meta( $comment_id, 'notified', $notified );
 					}
 				}
 
 				// Register actions - will be used to set up notifications and other modules can hook into this.
 				if ( $comment_id ) {
+					/**
+					 * Fires after an editorial comment is saved.
+					 *
+					 * Runs after the list of people notified has been stored with the comment,
+					 * inside an admin-ajax request, so don't print anything. Notifications uses
+					 * this action to send its emails.
+					 *
+					 * @since 0.6.1
+					 *
+					 * @param WP_Comment $comment The new comment.
+					 */
 					do_action( 'ef_post_insert_editorial_comment', $comment );
 				}
 

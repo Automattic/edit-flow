@@ -102,7 +102,7 @@ class EF_Story_Budget extends EF_Module {
 		$args         = array(
 			'title'                => __( 'Story Budget', 'edit-flow' ),
 			// translators: %s is a link to the story budget page.
-			'short_description'    => sprintf( __( 'View the status of all your content <a href="%s">at a glance</a>.', 'edit-flow' ), admin_url( 'index.php?page=story-budget' ) ),
+			'short_description'    => sprintf( __( 'View the status of all your content <a href="%s">at a glance</a>.', 'edit-flow' ), esc_url( admin_url( 'index.php?page=story-budget' ) ) ),
 			'extended_description' => __( 'Use the story budget to see how content on your site is progressing. Filter by specific categories or date ranges to see details about each post in progress.', 'edit-flow' ),
 			'module_url'           => $this->module_url,
 			'img_url'              => $this->module_url . 'lib/story_budget_s128.png',
@@ -121,6 +121,18 @@ class EF_Story_Budget extends EF_Module {
 	 */
 	public function init() {
 
+		/**
+		 * Filters the capability a user needs to use the Story Budget.
+		 *
+		 * Checked when the module initializes: a user without it gets no Story Budget
+		 * menu item, page, Screen Options panel or form handling. The filter is applied
+		 * again for the Dashboard > Story Budget menu item, so return the same value
+		 * each time.
+		 *
+		 * @since 0.6
+		 *
+		 * @param string $cap Capability name. Default 'ef_view_story_budget'.
+		 */
 		$view_story_budget_cap = apply_filters( 'ef_view_story_budget_cap', 'ef_view_story_budget' );
 		if ( ! current_user_can( $view_story_budget_cap ) ) {
 			return;
@@ -129,9 +141,29 @@ class EF_Story_Budget extends EF_Module {
 		$this->num_columns      = $this->get_num_columns();
 		$this->show_excerpts    = $this->get_show_excerpts();
 		$this->hide_empty_terms = $this->get_hide_empty_terms();
-		$this->max_num_columns  = apply_filters( 'ef_story_budget_max_num_columns', 3 );
+		/**
+		 * Filters the largest number of columns a user can pick under Screen Options.
+		 *
+		 * Bounds the Screen Options choices and the generated layout CSS. Must return
+		 * a positive integer.
+		 *
+		 * @since 0.6
+		 *
+		 * @param int $max Maximum number of columns. Default 3.
+		 */
+		$this->max_num_columns = apply_filters( 'ef_story_budget_max_num_columns', 3 );
 
-		// Filter to allow users to pick a taxonomy other than 'category' for sorting their posts.
+		/**
+		 * Filters the taxonomy that groups the Story Budget.
+		 *
+		 * Each top-level term of this taxonomy gets its own box, listing posts in that
+		 * term or any of its children. The term dropdown in the filter bar lists terms
+		 * from this taxonomy too, but submits its value as the `cat` query argument.
+		 *
+		 * @since 0.7.4
+		 *
+		 * @param string $taxonomy Taxonomy name. Default 'category'.
+		 */
 		$this->taxonomy_used = apply_filters( 'ef_story_budget_taxonomy_used', $this->taxonomy_used );
 
 		add_action( 'admin_init', array( $this, 'handle_form_date_range_change' ) );
@@ -193,6 +225,7 @@ class EF_Story_Budget extends EF_Module {
 	 * @uses add_submenu_page()
 	 */
 	public function action_admin_menu() {
+		/** This filter is documented in modules/story-budget/story-budget.php */
 		add_submenu_page( 'index.php', __( 'Story Budget', 'edit-flow' ), __( 'Story Budget', 'edit-flow' ), apply_filters( 'ef_view_story_budget_cap', 'ef_view_story_budget' ), $this->module->slug, array( $this, 'story_budget' ) );
 	}
 
@@ -245,6 +278,20 @@ class EF_Story_Budget extends EF_Module {
 			'post_modified' => __( 'Last Modified', 'edit-flow' ),
 		);
 
+		/**
+		 * Filters the columns of the table inside each Story Budget term box.
+		 *
+		 * Runs on `admin_init` on every admin request for users who can see the Story
+		 * Budget. Edit Flow fills `title`, `status`, `author`, `post_date` and
+		 * `post_modified` itself; fill any other column with
+		 * {@see 'ef_story_budget_term_column_value'}.
+		 *
+		 * @since 0.7
+		 *
+		 * @param array $term_columns Column key => translated column heading. Default
+		 *                            columns are 'title', 'status', 'author', 'post_date'
+		 *                            and 'post_modified'.
+		 */
 		$term_columns       = apply_filters( 'ef_story_budget_term_columns', $term_columns );
 		$this->term_columns = $term_columns;
 	}
@@ -467,21 +514,20 @@ class EF_Story_Budget extends EF_Module {
 		// Update the current user's filters with the variables set in $_GET.
 		$this->user_filters = $this->update_user_filters();
 
-		if ( ! empty( $this->user_filters[ $this->taxonomy_used ] ) ) {
-			$terms   = array();
-			$terms[] = get_term( $this->user_filters[ $this->taxonomy_used ], $this->taxonomy_used );
-		} else {
-			// Get all of the terms from the taxonomy, regardless whether there are published posts.
-			$terms = get_terms( array(
-				'taxonomy'   => $this->taxonomy_used,
-				'orderby'    => 'name',
-				'order'      => 'asc',
-				'hide_empty' => 0,
-				'parent'     => 0,
-			));
-		}
-		// Allow for reordering or any other filtering of terms.
-		$this->terms = apply_filters( 'ef_story_budget_filter_terms', $terms );
+		/**
+		 * Filters the terms shown as boxes on the Story Budget.
+		 *
+		 * Use it to reorder, remove or add boxes. A box is printed for each term, in
+		 * array order, and each term needs `term_id` and `name`.
+		 *
+		 * @since 0.6.3
+		 * @since 0.11.2 Holds only the chosen term when one is chosen in the term filter.
+		 *
+		 * @param WP_Term[] $terms Top-level terms of the Story Budget taxonomy, ordered by
+		 *                         name, including empty ones, or the term chosen in the
+		 *                         term filter.
+		 */
+		$this->terms = apply_filters( 'ef_story_budget_filter_terms', $this->get_terms_to_show() );
 
 		$wrap_classes = 'wrap';
 		if ( $this->show_excerpts ) {
@@ -553,6 +599,33 @@ class EF_Story_Budget extends EF_Module {
 	}
 
 	/**
+	 * Get the terms to show a box for: the term chosen in the filter, or every top-level term.
+	 *
+	 * @return array Term objects.
+	 */
+	public function get_terms_to_show() {
+		if ( ! empty( $this->user_filters['cat'] ) ) {
+			$term = get_term( (int) $this->user_filters['cat'], $this->taxonomy_used );
+			if ( $term instanceof WP_Term ) {
+				return array( $term );
+			}
+		}
+
+		// Get all of the terms from the taxonomy, regardless whether there are published posts.
+		$terms = get_terms(
+			array(
+				'taxonomy'   => $this->taxonomy_used,
+				'orderby'    => 'name',
+				'order'      => 'asc',
+				'hide_empty' => 0,
+				'parent'     => 0,
+			)
+		);
+
+		return is_array( $terms ) ? $terms : array();
+	}
+
+	/**
 	 * Get all of the posts for a given term based on filters.
 	 *
 	 * @param object $term The term we're getting posts for.
@@ -561,12 +634,26 @@ class EF_Story_Budget extends EF_Module {
 	 */
 	public function get_posts_for_term( $term, $args = null ) {
 
+		/**
+		 * Filters the most posts shown in each Story Budget term box.
+		 *
+		 * Used as `posts_per_page` for each term's query.
+		 *
+		 * @since 0.7
+		 *
+		 * @param int $limit Posts per term box. Default 200.
+		 */
 		$defaults = array(
 			'post_status'    => null,
 			'author'         => null,
 			'posts_per_page' => apply_filters( 'ef_story_budget_max_query', 200 ),
+			'no_found_rows'  => true,
 		);
 		$args     = array_merge( $defaults, $args );
+
+		// The term filter is applied through the term's own box, below. Passed through as
+		// 'cat', WP_Query would read it as a category ID whatever the taxonomy.
+		unset( $args['cat'] );
 
 		// Filter to the term and any children if it's hierarchical.
 		$arg_terms = array(
@@ -588,6 +675,7 @@ class EF_Story_Budget extends EF_Module {
 			$args['post_status'] = '';
 			$post_stati          = wp_filter_object_list( $this->get_budget_post_stati(), array( 'name' => 'publish' ), 'not' );
 
+			/** This filter is documented in modules/calendar/calendar.php */
 			if ( ! apply_filters( 'ef_show_scheduled_as_unpublished', false ) ) {
 				$post_stati = wp_filter_object_list( $post_stati, array( 'name' => 'future' ), 'not' );
 			}
@@ -602,7 +690,8 @@ class EF_Story_Budget extends EF_Module {
 
 		$beginning_date = strtotime( $this->user_filters['start_date'] );
 		$days_to_show   = $this->user_filters['number_days'];
-		$ending_date    = $beginning_date + ( $days_to_show * DAY_IN_SECONDS );
+		// The range includes the start day, and 'before' is inclusive, so it ends on the last day shown.
+		$ending_date = $beginning_date + ( ( $days_to_show - 1 ) * DAY_IN_SECONDS );
 
 		$args['date_query'] = array(
 			'after'     => date( 'Y-m-d', $beginning_date ),
@@ -610,7 +699,20 @@ class EF_Story_Budget extends EF_Module {
 			'inclusive' => true,
 		);
 
-		// Filter for an end user to implement any of their own query args.
+		/**
+		 * Filters the WP_Query arguments for one Story Budget term box.
+		 *
+		 * Runs once per term box on each page load.
+		 *
+		 * @since 0.8
+		 * @since 0.11.2 No longer includes `cat`, which the term's box already applies.
+		 *
+		 * @param array $args Query arguments. Includes the user's filters (`post_status`,
+		 *                    `author` and any keys added through
+		 *                    {@see 'ef_story_budget_filter_values'}), `posts_per_page`, a
+		 *                    `tax_query` for the term and its children, and a
+		 *                    `date_query` for the chosen date range.
+		 */
 		$args = apply_filters( 'ef_story_budget_posts_query_args', $args );
 
 		// Restrict users who cannot edit others' posts to their own, mirroring the core
@@ -731,6 +833,19 @@ class EF_Story_Budget extends EF_Module {
 
 		// Hook for other modules to get data into columns.
 		$column_value = null;
+		/**
+		 * Filters the content of a Story Budget table cell.
+		 *
+		 * Runs once per post per column, for every column except `title`. Return the
+		 * cell's HTML, or the unchanged column name to fall back to Edit Flow's own
+		 * output (or an empty cell for columns Edit Flow doesn't know).
+		 *
+		 * @since 0.7
+		 *
+		 * @param string  $column_name The column key. This is also the value being filtered.
+		 * @param WP_Post $post        The post in this row.
+		 * @param WP_Term $parent_term The term whose box this row is in.
+		 */
 		$column_value = apply_filters( 'ef_story_budget_term_column_value', $column_name, $post, $parent_term );
 		if ( ! is_null( $column_value ) && $column_value != $column_name ) {
 			return $column_value;
@@ -753,7 +868,7 @@ class EF_Story_Budget extends EF_Module {
 				return $output;
 			case 'post_modified':
 				// translators: %s: human-readable time difference.
-				return sprintf( esc_html__( '%s ago', 'edit-flow' ), human_time_diff( get_the_time( 'U', $post->ID ), current_time( 'timestamp' ) ) ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- Used for relative time display.
+				return sprintf( esc_html__( '%s ago', 'edit-flow' ), human_time_diff( (int) get_post_modified_time( 'U', true, $post ), time() ) );
 			default:
 				break;
 		}
@@ -787,6 +902,16 @@ class EF_Story_Budget extends EF_Module {
 			} elseif ( ! empty( $post->post_excerpt ) ) {
 				$output .= '<p class="post-excerpt">' . esc_html( wp_strip_all_tags( $post->post_excerpt ) ) . '</p>';
 			} else {
+				/**
+				 * Filters the number of words shown as an excerpt in the Story Budget.
+				 *
+				 * Used for posts without a manual excerpt, when the user turns on Show post
+				 * excerpts under Screen Options.
+				 *
+				 * @since 0.10.0
+				 *
+				 * @param int $length Number of words. Default 20.
+				 */
 				$excerpt_length = apply_filters( 'ef_story_budget_excerpt_length', 20 );
 				$excerpt_more   = apply_filters( 'excerpt_more', ' [&hellip;]' );
 				$output        .= '<p class="post-excerpt">' . wp_trim_words( wp_strip_all_tags( $post->post_content ), $excerpt_length, $excerpt_more ) . '</p>';
@@ -801,7 +926,7 @@ class EF_Story_Budget extends EF_Module {
 			$item_actions['edit'] = '<a title="' . esc_attr__( 'Edit this post', 'edit-flow' ) . '" href="' . esc_url( get_edit_post_link( $post->ID ) ) . '">' . esc_html__( 'Edit', 'edit-flow' ) . '</a>';
 		}
 		if ( EMPTY_TRASH_DAYS > 0 && current_user_can( $post_type_object->cap->delete_post, $post->ID ) ) {
-			$item_actions['trash'] = '<a class="submitdelete" title="' . esc_attr__( 'Move this item to the Trash', 'edit-flow' ) . '" href="' . esc_url( get_delete_post_link( $post->ID ) ) . '">' . esc_html__( 'Trash', 'edit-flow' ) . '</a>';
+			$item_actions['trash'] = '<a class="submitdelete" title="' . esc_attr__( 'Move this item to the Trash', 'edit-flow' ) . '" href="' . esc_url( get_delete_post_link( $post->ID ) ) . '">' . esc_html_x( 'Trash', 'verb', 'edit-flow' ) . '</a>';
 		}
 
 		// Display a View or a Preview link depending on whether the post has been published or not.
@@ -813,6 +938,19 @@ class EF_Story_Budget extends EF_Module {
 			$item_actions['previewpost'] = '<a href="' . esc_url( apply_filters( 'preview_post_link', add_query_arg( 'preview', 'true', get_permalink( $post->ID ) ), $post ) ) . '" title="' . esc_attr( sprintf( __( 'Preview &#8220;%s&#8221;', 'edit-flow' ), $post_title ) ) . '" rel="permalink">' . esc_html__( 'Preview', 'edit-flow' ) . '</a>';
 		}
 
+		/**
+		 * Filters the row action links under each post title on the Story Budget.
+		 *
+		 * Each key becomes the `class` of the link's wrapping `<span>`. Return an empty
+		 * array to show no actions.
+		 *
+		 * @since 0.8
+		 *
+		 * @param array $item_actions Action key => link HTML. Default, depending on the
+		 *                            user's capabilities and the post: 'edit', 'trash',
+		 *                            and either 'view' or 'previewpost'.
+		 * @param int   $post_id      The post ID.
+		 */
 		$item_actions = apply_filters( 'ef_story_budget_item_actions', $item_actions, $post->ID );
 		if ( count( $item_actions ) ) {
 			$output .= '<div class="row-actions">';
@@ -843,16 +981,33 @@ class EF_Story_Budget extends EF_Module {
 
 			if ( isset( $_GET['trashed'] ) && (int) $_GET['trashed'] ) {
 				// translators: %d is the number of posts trashed.
-				printf( esc_html( _n( '%d item moved to the trash.', '%d items moved to the trash.', (int) $_GET['trashed'], 'edit-flow' ) ), esc_html( number_format_i18n( (int) $_GET['trashed'] ) ) );
-				$ids = isset( $_GET['ids'] ) ? sanitize_text_field( wp_unslash( $_GET['ids'] ) ) : 0;
-				echo ' <a href="' . esc_url( wp_nonce_url( "edit.php?post_type=post&doaction=undo&action=untrash&ids=$ids", 'bulk-posts' ) ) . '">' . esc_html__( 'Undo', 'edit-flow' ) . '</a><br />';
+				printf( esc_html( _n( '%d item moved to the trash.', '%d items moved to the trash.', (int) $_GET['trashed'], 'edit-flow' ) ), (int) $_GET['trashed'] );
+
+				// Only build an Undo link when there are numeric ids to restore.
+				$ids_raw  = isset( $_GET['ids'] ) ? sanitize_text_field( wp_unslash( $_GET['ids'] ) ) : '';
+				$pid_list = array_values( array_filter( array_map( 'absint', explode( ',', $ids_raw ) ) ) );
+				if ( ! empty( $pid_list ) ) {
+					$post_type = get_post_type( $pid_list[0] );
+					if ( $post_type && post_type_exists( $post_type ) ) {
+						$undo_url = add_query_arg(
+							array(
+								'post_type' => $post_type,
+								'doaction'  => 'undo',
+								'action'    => 'untrash',
+								'ids'       => implode( ',', $pid_list ),
+							),
+							admin_url( 'edit.php' )
+						);
+						echo ' <a href="' . esc_url( wp_nonce_url( $undo_url, 'bulk-posts' ) ) . '">' . esc_html__( 'Undo', 'edit-flow' ) . '</a><br />';
+					}
+				}
 				unset( $_GET['trashed'] );
 			}
 
 			if ( isset( $_GET['untrashed'] ) && (int) $_GET['untrashed'] ) {
 				// translators: %d is the number of posts restored from the trash.
-				printf( esc_html( _n( '%d item restored from the Trash.', '%d items restored from the Trash.', (int) $_GET['untrashed'], 'edit-flow' ) ), esc_html( number_format_i18n( (int) $_GET['untrashed'] ) ) );
-				unset( $_GET['undeleted'] );
+				printf( esc_html( _n( '%d item restored from the Trash.', '%d items restored from the Trash.', (int) $_GET['untrashed'], 'edit-flow' ) ), (int) $_GET['untrashed'] );
+				unset( $_GET['untrashed'] );
 			}
 
 			echo '</p></div>';
@@ -927,6 +1082,22 @@ class EF_Story_Budget extends EF_Module {
 			$user_filters['number_days'] = 10;
 		}
 
+		/**
+		 * Filters the current user's Story Budget filter values.
+		 *
+		 * The result sets the controls' selected values, forms the base of the query
+		 * arguments for every term box, and is saved to the user's meta when the filter
+		 * form was submitted with a valid nonce.
+		 *
+		 * @since 0.8
+		 *
+		 * @param array        $user_filters         Keys 'post_status', 'cat', 'author',
+		 *                                           'start_date' and 'number_days'. Values
+		 *                                           from the request take priority over
+		 *                                           saved ones; unset filters are null.
+		 * @param array|string $current_user_filters The filters saved in the user's meta,
+		 *                                           or an empty string if none are saved.
+		 */
 		$user_filters = apply_filters( 'ef_story_budget_filter_values', $user_filters, $current_user_filters );
 
 		// Only persist the filters when the filter form was submitted with a valid nonce; a
@@ -1000,6 +1171,17 @@ class EF_Story_Budget extends EF_Module {
 		$select_filter_names['cat']         = 'cat';
 		$select_filter_names['author']      = 'author';
 
+		/**
+		 * Filters which controls appear in the Story Budget filter bar, in order.
+		 *
+		 * Edit Flow prints its own controls for 'post_status', 'cat' and 'author'. For
+		 * any other ID it fires {@see 'ef_story_budget_filter_display'}.
+		 *
+		 * @since 0.8
+		 *
+		 * @param array $select_filter_names Filter ID => filter name. Default 'post_status',
+		 *                                   'cat' and 'author', each mapped to itself.
+		 */
 		return apply_filters( 'ef_story_budget_filter_names', $select_filter_names );
 	}
 
@@ -1036,8 +1218,8 @@ class EF_Story_Budget extends EF_Module {
 					// translators: %s is the taxonomy name (e.g., "category", "tag").
 					echo '<span class="screen-reader-text">' . esc_html( sprintf( __( 'Filter by %s', 'edit-flow' ), $taxonomy_obj->labels->singular_name ) ) . '</span>';
 					$dropdown_args = array(
-						// translators: %s is the taxonomy name (e.g., "categories", "tags").
-						'show_option_all' => sprintf( __( 'View all %s', 'edit-flow' ), strtolower( $taxonomy_obj->labels->name ) ),
+						// translators: %s is the taxonomy name (e.g., "Categories", "Tags").
+						'show_option_all' => sprintf( __( 'View all %s', 'edit-flow' ), $taxonomy_obj->labels->name ),
 						'hide_empty'      => 0,
 						'hierarchical'    => $taxonomy_obj->hierarchical,
 						'show_count'      => 0,
@@ -1058,11 +1240,33 @@ class EF_Story_Budget extends EF_Module {
 					'selected'        => $this->user_filters['author'],
 					'who'             => 'authors',
 				);
+				/**
+				 * Filters the arguments for the author dropdown in the Story Budget filter bar.
+				 *
+				 * Keep 'name' as 'author', because Edit Flow reads the author filter from
+				 * that query argument.
+				 *
+				 * @since 0.7.1
+				 *
+				 * @param array $users_dropdown_args Arguments for wp_dropdown_users().
+				 */
 				$users_dropdown_args = apply_filters( 'ef_story_budget_users_dropdown_args', $users_dropdown_args );
 				wp_dropdown_users( $users_dropdown_args );
 				echo '</label>';
 				break;
 			default:
+				/**
+				 * Fires inside the Story Budget filter form for each filter Edit Flow doesn't print itself.
+				 *
+				 * Echo the control here. The form is submitted with GET, so the control's
+				 * `name` becomes a query argument.
+				 *
+				 * @since 0.8
+				 *
+				 * @param string $select_id   The filter ID (array key from {@see 'ef_story_budget_filter_names'}).
+				 * @param string $select_name The filter name (array value from {@see 'ef_story_budget_filter_names'}).
+				 * @param array  $filters     The current user's filter values.
+				 */
 				do_action( 'ef_story_budget_filter_display', $select_id, $select_name, $filters );
 				break;
 		}
@@ -1084,11 +1288,23 @@ class EF_Story_Budget extends EF_Module {
 		$final_statuses = [];
 
 		foreach ( $post_stati as $status ) {
-			if ( ! empty( $custom_status_slug_keys[ $status->name ] ) ) {
+			if ( isset( $custom_status_slug_keys[ $status->name ] ) ) {
 				$final_statuses[] = $status;
 			}
 		}
 
+		/**
+		 * Filters the post statuses the Story Budget knows about.
+		 *
+		 * They fill the status dropdown and make up the Unpublished option, which
+		 * queries every status in the list except 'publish', and except 'future'
+		 * unless {@see 'ef_show_scheduled_as_unpublished'} returns true.
+		 *
+		 * @since 0.9.5
+		 *
+		 * @param object[] $final_statuses Registered post status objects, as from
+		 *                                 get_post_stati(), in registration order.
+		 */
 		return apply_filters( 'ef_budget_post_stati', $final_statuses );
 	}
 }

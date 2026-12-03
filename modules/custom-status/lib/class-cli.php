@@ -143,21 +143,15 @@ class EF_Custom_Status_CLI extends WP_CLI_Command {
 			WP_CLI::error( sprintf( "Target status '%s' is not a valid status. Valid statuses: %s", $to_status, implode( ', ', $valid_statuses ) ) );
 		}
 
-		// Get posts with the source status.
-		$query_args = [
-			'post_status'    => $from_status,
-			// phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- One-off WP-CLI migration fetching IDs only; pagination is not applicable in this context.
-			'posts_per_page' => -1,
-			'fields'         => 'ids',
-		];
-
+		// Select exactly the posts the update below will change, so the count, the dry run and the
+		// cache clearing all match it. get_posts() with 'any' would skip types excluded from search.
+		global $wpdb;
+		$where = $wpdb->prepare( 'post_status = %s', $from_status );
 		if ( ! empty( $post_type ) ) {
-			$query_args['post_type'] = $post_type;
-		} else {
-			$query_args['post_type'] = 'any';
+			$where .= $wpdb->prepare( ' AND post_type = %s', $post_type );
 		}
-
-		$posts = get_posts( $query_args );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is built with prepare(); must read the database, not a possibly stale cache.
+		$posts = array_map( 'intval', $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE {$where}" ) );
 		$count = count( $posts );
 
 		if ( 0 === $count ) {
@@ -183,32 +177,11 @@ class EF_Custom_Status_CLI extends WP_CLI_Command {
 		}
 
 		// Perform the migration.
-		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is built with prepare(); caches are cleared below.
+		$result = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_status = %s WHERE {$where}", $to_status ) );
 
-		if ( ! empty( $post_type ) ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Bulk update for CLI migration command.
-			$result = $wpdb->query(
-				$wpdb->prepare(
-					"UPDATE {$wpdb->posts} SET post_status = %s WHERE post_status = %s AND post_type = %s",
-					$to_status,
-					$from_status,
-					$post_type
-				)
-			);
-		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Bulk update for CLI migration command.
-			$result = $wpdb->query(
-				$wpdb->prepare(
-					"UPDATE {$wpdb->posts} SET post_status = %s WHERE post_status = %s",
-					$to_status,
-					$from_status
-				)
-			);
-		}
-
-		// Clear caches.
-		wp_cache_flush();
-		clean_post_cache( $posts );
+		// Clear the caches of the moved posts, rather than the whole object cache.
+		$custom_status_module->clean_caches_after_status_change( $posts );
 
 		WP_CLI::success( sprintf( "Migrated %d post(s) from '%s' to '%s'.", $count, $from_status, $to_status ) );
 	}

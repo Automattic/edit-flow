@@ -15,7 +15,7 @@ table#ef-calendar-view {
 }
 
 #ef-calendar-view .day-unit {
-	border-right: 1px solid #e1e1e1;
+	border-inline-end: 1px solid #e1e1e1;
 	vertical-align: top;
 	height: 100px;
 }
@@ -42,17 +42,17 @@ table#ef-calendar-view .day-unit.weekend-day {
 
 
 #ef-calendar-view .day-unit .day-unit-label {
-	float: right;
+	float: inline-end;
 	display: inline-block;
 	color: #666666;
-	padding-right: 3px;
+	padding-inline-end: 3px;
 }
 
 #ef-calendar-view .day-unit .day-unit-today {
-	float: left;
+	float: inline-start;
 	display: inline-block;
 	color: #666666;
-	padding-left: 3px;	
+	padding-inline-start: 3px;
 }
 
 #ef-calendar-view .day-unit.weekend-day .day-unit-label,
@@ -96,13 +96,13 @@ table#ef-calendar-view .day-unit.weekend-day {
 }
 
 #ef-calendar-view .month-marker-previous {
-	text-align: right;
-	padding-right: 8px;
-	border-right: 1px solid #E1E1E1;	
+	text-align: end;
+	padding-inline-end: 8px;
+	border-inline-end: 1px solid #E1E1E1;
 }
 
 #ef-calendar-view .month-marker-current {
-	padding-left: 8px;
+	padding-inline-start: 8px;
 }
 
 table#ef-calendar-view .week-unit {
@@ -126,9 +126,9 @@ table#ef-calendar-view .day-unit .schedule-new-post-button{
 	background: none;
 	border: 1px solid rgb(180,180,180);
 	border-top: none;
-	border-left: none;
+	border-inline-start: none;
 	display: none;
-	float:left;
+	float:inline-start;
 	font-size: 10px;
 }
 
@@ -158,13 +158,17 @@ table#ef-calendar-view .day-unit .post-insert-dialog{
 	-moz-box-shadow:5px 5px 5px #888;
 	-webkit-box-shadow:5px 5px 5px #888;
 	box-shadow:5px 5px 5px #888;
-	left: -5px;
+	inset-inline-start: -5px;
 	padding: 5px;
 	position: absolute;
 	top: -5px;
 	width: 225px;
 	z-index: 999;
 	display: none;
+}
+
+.rtl table#ef-calendar-view .day-unit .post-insert-dialog{
+	box-shadow:-5px 5px 5px #888;
 }
 
 table#ef-calendar-view .day-unit .post-insert-dialog.item-overlay{
@@ -204,21 +208,40 @@ table#ef-calendar-view .day-unit ul li {
 	background-color: #FFFFFF;
 }
 
+/*
+ * The title and status share a line when there's room. A status that doesn't fit
+ * next to the title moves below it rather than wrapping.
+ */
+table#ef-calendar-view .day-unit ul li .item-default-visible {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 4px;
+}
+
 table#ef-calendar-view .day-unit ul li .item-status {
+	order: 2;
+	flex: none;
+	margin-inline-start: auto;
 	font-size: 11px;
 	line-height: 13px;
 	color: #999999;
-	word-wrap: break-word;
-	width: 60px;
-	float: right;
-	padding-right: 2px;
-	text-align: right;
-	padding-top: 2px;
+	white-space: nowrap;
+	padding-inline-end: 2px;
+	text-align: end;
 }
 
 table#ef-calendar-view .day-unit ul li .inner {
-	margin-right: 57px;
-	padding-left: 3px;
+	order: 1;
+	flex: 1 1 8em;
+	min-width: 0;
+	padding-inline-start: 3px;
+}
+
+/* Markup added through the ef_calendar_item_html action goes on its own line. */
+table#ef-calendar-view .day-unit ul li .item-default-visible > :not(.item-status):not(.inner) {
+	order: 3;
+	flex-basis: 100%;
 }
 
 table#ef-calendar-view .day-unit ul li .item-headline {
@@ -263,16 +286,16 @@ table#ef-calendar-view .day-unit ul li .item-information {
 table#ef-calendar-view .day-unit ul li .item-information .item-field {
 	margin-top: 5px;
 	margin-bottom: 5px;
-	clear:left;
+	clear:inline-start;
 }
 
 table#ef-calendar-view .day-unit ul li .item-information .item-field .label {
 	vertical-align: top;
 	max-width: 70px;
-	text-align: right;
+	text-align: end;
 	font-weight: bold;
 	word-wrap: normal;
-	padding-right: 5px;
+	padding-inline-end: 5px;
 }
 
 table#ef-calendar-view .day-unit ul li .item-information .item-field .value {
@@ -311,16 +334,20 @@ table#ef-calendar-view .day-unit ul li .item-overlay {
 	position: absolute;
 	z-index: 999;
 	top: -5px;
-	left: -5px;
+	inset-inline-start: -5px;
 	border: 1px solid #CCC;
 	-moz-box-shadow:5px 5px 5px #888;
 	-webkit-box-shadow:5px 5px 5px #888;
 	box-shadow:5px 5px 5px #888;
 }
 
+.rtl table#ef-calendar-view .day-unit ul li .item-overlay {
+	box-shadow:-5px 5px 5px #888;
+}
+
 table#ef-calendar-view .day-unit.last-day ul li .item-overlay {
-	right: -5px;
-	left: auto;
+	inset-inline-end: -5px;
+	inset-inline-start: auto;
 }
 
 table#ef-calendar-view .day-unit ul li .item-overlay .item-inner {
@@ -375,10 +402,10 @@ table#ef-calendar-view .day-unit ul li .item-overlay .item-actions span.save a:h
 }
 
 #ef-calendar-view .day-unit .show-more {
-	margin-right: 5px;
+	margin-inline-end: 5px;
 	margin-bottom: 5px;
 	display: block;
-	text-align: right;
+	text-align: end;
 	color: #999;
 	font-size: 11px;
 }
@@ -388,8 +415,8 @@ table#ef-calendar-view .day-unit ul li .item-overlay .item-actions span.save a:h
 .edit-flow-message {
 	margin-top: 2px;
 	font-weight:normal;
-	padding-left: 25px;
-	padding-right: 25px;	
+	padding-inline-start: 25px;
+	padding-inline-end: 25px;
 	padding-top: 5px;
 	padding-bottom: 3px;
 	-moz-border-radius: 3px;

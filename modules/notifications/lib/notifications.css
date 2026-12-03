@@ -1,9 +1,13 @@
 /** Post subscriptions **/
 #edit-flow-notifications h3 {
-	padding-left: 24px;
+	padding-inline-start: 24px;
 	background-image: url( notifications_s16.png );
 	background-repeat: no-repeat;
 	background-position: 5px 7px;
+}
+
+.rtl #edit-flow-notifications h3 {
+	background-position: right 5px top 7px;
 }
 
 .ef-post_following_list li {
@@ -18,7 +22,7 @@
 }
 
 .ef-post_following_list li input {
-	float: right;
+	float: inline-end;
 	margin-top: 0;
 }
 
@@ -36,13 +40,13 @@
 }
 
 .ef-post_following_list li .ef-user-subscribe-actions {
-	float: right;
+	float: inline-end;
 	margin-top: 5px;
 }
 
 /* Badge base styles */
 .ef-post_following_list li .ef-user-subscribe-actions span[class^="post_following_list-"] {
-	margin-right: 8px;
+	margin-inline-end: 8px;
 	border: solid 2px;
 	padding: 2px 6px;
 	font-size: 11px;
@@ -81,7 +85,7 @@
 	}
 
 	#ef-post_following_box label.ef-select_all_box {
-		float: right;
+		float: inline-end;
 		margin: -20px 10px;
 	}
 
@@ -94,11 +98,11 @@
 		width: 49%;	
 	}
 	#ef-post_following_users_box {
-		float: left;
-		margin-right:10px;
+		float: inline-start;
+		margin-inline-end:10px;
 	}
 	#ef-post_following_usergroups_box {
-		float: right;
+		float: inline-end;
 	}
 		#ef-post_following_users_box .ef-post_following_list,
 		#ef-post_following_usergroups_box .ef-post_following_list {

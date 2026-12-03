@@ -101,10 +101,22 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 		 */
 		public function init() {
 
+			/**
+			 * Filters the capability a user needs to manage user groups.
+			 *
+			 * Applied once per request when the module starts on `init`, before the
+			 * user group taxonomy is registered, as its capabilities depend on it. If no
+			 * role has the capability, nobody can manage user groups.
+			 *
+			 * @since 0.7.1
+			 * @since 0.11.2 Applied before the taxonomy is registered, and used for all of its term capabilities.
+			 *
+			 * @param string $manage_usergroups_cap Capability name. Default 'edit_usergroups'.
+			 */
+			$this->manage_usergroups_cap = apply_filters( 'ef_manage_usergroups_cap', $this->manage_usergroups_cap );
+
 			// Register the objects where we'll be storing data and relationships.
 			$this->register_usergroup_objects();
-
-			$this->manage_usergroups_cap = apply_filters( 'ef_manage_usergroups_cap', $this->manage_usergroups_cap );
 
 			// Register our settings.
 			add_action( 'admin_init', array( $this, 'register_settings' ) );
@@ -239,8 +251,14 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 
 			// Use a taxonomy to manage relationships between posts and usergroups.
 			$args = array(
-				'public'  => false,
-				'rewrite' => false,
+				'public'       => false,
+				'rewrite'      => false,
+				'capabilities' => array(
+					'manage_terms' => $this->manage_usergroups_cap,
+					'edit_terms'   => $this->manage_usergroups_cap,
+					'delete_terms' => $this->manage_usergroups_cap,
+					'assign_terms' => $this->manage_usergroups_cap,
+				),
 			);
 			register_taxonomy( self::taxonomy_key, $supported_post_types, $args );
 		}
@@ -637,7 +655,7 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 				?>
 									">
 		<div id="col-right"><div class="col-wrap"><div id="ef-usergroup-users" class="form-wrap">
-			<h4><?php _e( 'Users', 'edit-flow' ); ?></h4>
+			<h4><?php esc_html_e( 'Users', 'edit-flow' ); ?></h4>
 				<?php
 				$select_form_args = array(
 					'list_class' => 'ef-post_following_list',
@@ -654,18 +672,18 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 				wp_nonce_field( 'edit-usergroup' );
 				?>
 			<div class="form-field form-required">
-				<label for="name"><?php _e( 'Name', 'edit-flow' ); ?></label>
+				<label for="name"><?php esc_html_e( 'Name', 'edit-flow' ); ?></label>
 				<input name="name" id="name" type="text" value="<?php echo esc_attr( $name ); ?>" size="40" maxlength="40" aria-required="true" />
 				<?php $edit_flow->settings->helper_print_error_or_description( 'name', __( 'The name is used to identify the user group.', 'edit-flow' ) ); ?>
 			</div>
 			<div class="form-field">
-				<label for="description"><?php _e( 'Description', 'edit-flow' ); ?></label>
+				<label for="description"><?php esc_html_e( 'Description', 'edit-flow' ); ?></label>
 				<textarea name="description" id="description" rows="5" cols="40"><?php echo esc_html( $description ); ?></textarea>
 				<?php $edit_flow->settings->helper_print_error_or_description( 'description', __( 'The description is primarily for administrative use, to give you some context on what the user group is to be used for.', 'edit-flow' ) ); ?>
 			</div>
 			<p class="submit">
 				<?php submit_button( __( 'Update User Group', 'edit-flow' ), 'primary', 'submit', false ); ?>
-			<a class="cancel-settings-link" href="<?php echo esc_url( $this->get_link() ); ?>"><?php _e( 'Cancel', 'edit-flow' ); ?></a>
+			<a class="cancel-settings-link" href="<?php echo esc_url( $this->get_link() ); ?>"><?php esc_html_e( 'Cancel', 'edit-flow' ); ?></a>
 			</p>
 		</div></div></div>
 		</form>
@@ -677,7 +695,7 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 				$wp_list_table->prepare_items();
 			?>
 			<script type="text/javascript">
-				var ef_confirm_delete_usergroup_string = "<?php _e( 'Are you sure you want to delete the user group?', 'edit-flow' ); ?>";
+				var ef_confirm_delete_usergroup_string = "<?php echo esc_js( __( 'Are you sure you want to delete the user group?', 'edit-flow' ) ); ?>";
 			</script>
 			<div id="col-right"><div class="col-wrap">
 				<?php $wp_list_table->display(); ?>
@@ -700,13 +718,13 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 					<?php // Custom form for adding a new Usergroup. ?>
 					<form class="add:the-list:" action="<?php echo esc_url( $this->get_link() ); ?>" method="post" id="addusergroup" name="addusergroup">
 					<div class="form-field form-required">
-						<label for="name"><?php _e( 'Name', 'edit-flow' ); ?></label>
+						<label for="name"><?php esc_html_e( 'Name', 'edit-flow' ); ?></label>
 						<?php // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Value is escaped with esc_attr. ?>
 						<input type="text" aria-required="true" id="name" name="name" maxlength="40" value="<?php echo ( empty( $_POST['name'] ) ? '' : esc_attr( wp_unslash( $_POST['name'] ) ) ); ?>"/>
 						<?php $edit_flow->settings->helper_print_error_or_description( 'name', __( 'The name is used to identify the user group.', 'edit-flow' ) ); ?>
 					</div>
 					<div class="form-field">
-						<label for="description"><?php _e( 'Description', 'edit-flow' ); ?></label>
+						<label for="description"><?php esc_html_e( 'Description', 'edit-flow' ); ?></label>
 						<textarea cols="40" rows="5" id="description" name="description"><?php echo ( empty( $_POST['description'] ) ? '' : esc_textarea( sanitize_textarea_field( wp_unslash( $_POST['description'] ) ) ) ); ?></textarea>
 						<?php $edit_flow->settings->helper_print_error_or_description( 'description', __( 'The description is primarily for administrative use, to give you some context on what the user group is to be used for.', 'edit-flow' ) ); ?>
 					</div>
@@ -744,11 +762,11 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 			?>
 		<table id="ef-user-usergroups" class="form-table"><tbody><tr>
 			<th>
-				<h3><?php _e( 'Usergroups', 'edit-flow' ); ?></h3>
+				<h3><?php esc_html_e( 'Usergroups', 'edit-flow' ); ?></h3>
 				<?php if ( wp_get_current_user()->ID === $user_id ) : ?>
-				<p><?php _e( 'Select the user groups that you would like to be a part of:', 'edit-flow' ); ?></p>
+				<p><?php esc_html_e( 'Select the user groups that you would like to be a part of:', 'edit-flow' ); ?></p>
 				<?php else : ?>
-				<p><?php _e( 'Select the user groups that this user should be a part of:', 'edit-flow' ); ?></p>
+				<p><?php esc_html_e( 'Select the user groups that this user should be a part of:', 'edit-flow' ); ?></p>
 				<?php endif; ?>
 			</th>
 			<td>
@@ -948,11 +966,31 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 			$usergroup->user_ids   = array();
 			$unencoded_description = $this->get_unencoded_description( $usergroup->description );
 			if ( is_array( $unencoded_description ) ) {
-				foreach ( $unencoded_description as $key => $value ) {
-					$usergroup->$key = $value;
-				}
+				// Only the description and user IDs are stored there; everything else comes from the term itself.
+				$description            = $unencoded_description['description'] ?? '';
+				$usergroup->description = is_string( $description ) ? $description : '';
+
+				$user_ids            = $unencoded_description['user_ids'] ?? array();
+				$user_ids            = is_array( $user_ids ) ? array_map( 'intval', array_filter( $user_ids, 'is_numeric' ) ) : array();
+				$usergroup->user_ids = array_values( array_filter( $user_ids, static function ( $user_id ) {
+					return $user_id > 0;
+				} ) );
 			}
 
+			/**
+			 * Filters a user group each time it is loaded.
+			 *
+			 * Doesn't run when the group doesn't exist. Changes to `user_ids` change who is
+			 * treated as a member, including for notifications, and can be saved to the
+			 * database when the group is next updated.
+			 *
+			 * @since 0.8.3
+			 * @since 0.11.2 Only the description and user IDs are read from the stored data, and
+			 *               `user_ids` only holds positive integers.
+			 *
+			 * @param WP_Term $usergroup The group's term, with `description` replaced by the decoded description
+			 *                           and a `user_ids` property holding the members' user IDs as integers.
+			 */
 			$usergroup = apply_filters( 'ef_usergroup_object', $usergroup );
 
 			return $usergroup;
@@ -1320,18 +1358,18 @@ if ( ! class_exists( 'EF_Usergroups_List_Table' ) ) {
 			) ) ) . '">' . esc_html( $usergroup->name ) . '</a></strong>';
 
 			$actions                            = array();
-			$actions['edit edit-usergroup']     = sprintf( '<a href="%1$s">' . __( 'Edit', 'edit-flow' ) . '</a>', esc_url( $edit_flow->user_groups->get_link( array(
+			$actions['edit edit-usergroup']     = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $edit_flow->user_groups->get_link( array(
 				'action'       => 'edit-usergroup',
 				'usergroup-id' => $usergroup->term_id,
-			) ) ) );
+			) ) ), esc_html__( 'Edit', 'edit-flow' ) );
 			$actions['inline hide-if-no-js']    = '<a href="#" class="editinline">' . __( 'Quick&nbsp;Edit', 'edit-flow' ) . '</a>';
-			$actions['delete delete-usergroup'] = sprintf( '<a href="%1$s">' . __( 'Delete', 'edit-flow' ) . '</a>', esc_url( $edit_flow->user_groups->get_link( array(
+			$actions['delete delete-usergroup'] = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $edit_flow->user_groups->get_link( array(
 				'action'       => 'delete-usergroup',
 				'usergroup-id' => $usergroup->term_id,
-			) ) ) );
+			) ) ), esc_html__( 'Delete', 'edit-flow' ) );
 
 			$output .= $this->row_actions( $actions, false );
-			$output .= '<div class="hidden" id="inline_' . $usergroup->term_id . '">';
+			$output .= '<div class="hidden" id="inline_' . (int) $usergroup->term_id . '">';
 			$output .= '<div class="name">' . esc_html( $usergroup->name ) . '</div>';
 			$output .= '<div class="description">' . esc_html( $usergroup->description ) . '</div>';
 			$output .= '</div>';
@@ -1366,7 +1404,7 @@ if ( ! class_exists( 'EF_Usergroups_List_Table' ) ) {
 			return '<a href="' . esc_url( $edit_flow->user_groups->get_link( array(
 				'action'       => 'edit-usergroup',
 				'usergroup-id' => $usergroup->term_id,
-			) ) ) . '">' . count( $usergroup->user_ids ) . '</a>';
+			) ) ) . '">' . esc_html( number_format_i18n( count( $usergroup->user_ids ) ) ) . '</a>';
 		}
 
 		/**
@@ -1404,11 +1442,11 @@ if ( ! class_exists( 'EF_Usergroups_List_Table' ) ) {
 			<fieldset><div class="inline-edit-col">
 				<h4><?php esc_html_e( 'Quick Edit', 'edit-flow' ); ?></h4>
 				<label>
-					<span class="title"><?php _e( 'Name', 'edit-flow' ); ?></span>
+					<span class="title"><?php esc_html_e( 'Name', 'edit-flow' ); ?></span>
 					<span class="input-text-wrap"><input type="text" name="name" class="ptitle" value="" maxlength="40" /></span>
 				</label>
 				<label>
-					<span class="title"><?php _e( 'Description', 'edit-flow' ); ?></span>
+					<span class="title"><?php esc_html_e( 'Description', 'edit-flow' ); ?></span>
 					<span class="input-text-wrap"><input type="text" name="description" class="pdescription" value="" /></span>
 				</label>
 			</div></fieldset>

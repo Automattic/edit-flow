@@ -25,7 +25,7 @@
 # Build tooling
 babel.config.js export-ignore
 eslint.config.js export-ignore
-jest.config.js export-ignore
+vitest.config.mjs export-ignore
 playwright.config.js export-ignore
 webpack.config.js export-ignore
 
@@ -38,7 +38,8 @@ package-lock.json export-ignore
 # Documentation (not needed in plugin distribution)
 CHANGELOG.md export-ignore
 CONTRIBUTING.md export-ignore
-SECURITY.md export-ignore
+AGENTS.md export-ignore
+/docs/ export-ignore
 
 # Test configuration
 phpunit.xml.dist export-ignore
