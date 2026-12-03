@@ -92,6 +92,15 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			$this->register_taxonomies();
 
 			// Allow users to use a different user capability for editing post subscriptions.
+			/**
+			 * Filters the capability a user needs to manage who follows a post.
+			 *
+			 * Applied once when the module initializes on `init`, so callbacks must be added before then.
+			 *
+			 * @since 0.6
+			 *
+			 * @param string $cap Capability name. Default 'edit_post_subscriptions'.
+			 */
 			$this->edit_post_subscriptions_cap = apply_filters( 'ef_edit_post_subscriptions_cap', $this->edit_post_subscriptions_cap );
 
 			// Set up metabox and related actions.
@@ -116,6 +125,16 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_admin_styles' ] );
 
 			// Add a "Follow" link to posts.
+			/**
+			 * Filters whether to show the "Follow" and "Following" links.
+			 *
+			 * Controls the link in the row actions on the Posts and Pages screens and on
+			 * Calendar and Story Budget items. Applied once when the module initializes.
+			 *
+			 * @since 0.8
+			 *
+			 * @param bool $show Whether to show the link. Default true.
+			 */
 			if ( apply_filters( 'ef_notifications_show_follow_link', true ) ) {
 				// A little extra JS for the follow button.
 				add_action( 'admin_head', [ $this, 'action_admin_head_follow_js' ] );
@@ -241,7 +260,8 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 
 				// Add post author info if we're on a post edit screen.
 				if ( $post ) {
-					$localization_data['post_author_id']             = (int) $post->post_author;
+					$localization_data['post_author_id'] = (int) $post->post_author;
+					/** This filter is documented in modules/notifications/notifications.php */
 					$localization_data['post_author_auto_subscribe'] = apply_filters( 'ef_notification_auto_subscribe_post_author', true, 'subscription_action' );
 
 					// Check if post author is currently a follower.
@@ -443,7 +463,8 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				return;
 			}
 
-			$is_post_author    = ( (int) $post->post_author === (int) $user_id );
+			$is_post_author = ( (int) $post->post_author === (int) $user_id );
+			/** This filter is documented in modules/notifications/notifications.php */
 			$auto_subscribe_on = apply_filters( 'ef_notification_auto_subscribe_post_author', true, 'subscription_action' );
 
 			// Show "Post Author" badge for the post author.
@@ -659,11 +680,37 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 
 			// Add current user to following users.
 			$user = wp_get_current_user();
+			/**
+			 * Filters whether to subscribe the current user to the post automatically.
+			 *
+			 * Runs when the post's followers are saved (context 'subscription_action') and
+			 * when the current user adds an editorial comment (context 'comment'). A truthy
+			 * value adds the current user to the post's followers.
+			 *
+			 * @since 0.7
+			 *
+			 * @param bool   $auto_subscribe Whether to subscribe the current user. Default true.
+			 * @param string $context        Where the filter runs: 'subscription_action' or 'comment'.
+			 */
 			if ( $user && apply_filters( 'ef_notification_auto_subscribe_current_user', true, 'subscription_action' ) ) {
 				$users[] = $user->ID;
 			}
 
 			// Add post author to following users.
+			/**
+			 * Filters whether to subscribe the post author to the post automatically.
+			 *
+			 * Runs when the post's followers are saved and when an editorial comment is
+			 * added. With context 'subscription_action' it also decides whether the
+			 * "Auto-subscribed" badge shows on the author in the Notifications box, so
+			 * return the same value every time for that context. A truthy value adds the
+			 * post author to the post's followers.
+			 *
+			 * @since 0.7.1
+			 *
+			 * @param bool   $auto_subscribe Whether to subscribe the post author. Default true.
+			 * @param string $context        Where the filter runs: 'subscription_action' or 'comment'.
+			 */
 			if ( apply_filters( 'ef_notification_auto_subscribe_post_author', true, 'subscription_action' ) ) {
 				$users[] = $post->post_author;
 			}
@@ -700,7 +747,35 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			global $edit_flow;
 
 			// Kill switch for notification.
-			if ( ! apply_filters( 'ef_notification_status_change', $new_status, $old_status, $post ) || ! apply_filters( "ef_notification_{$post->post_type}_status_change", $new_status, $old_status, $post ) ) {
+			/**
+			 * Filters whether to send a notification for a post status transition.
+			 *
+			 * Runs on every transition, before the post type check. A falsy value cancels
+			 * the status-change email and webhook. The returned value is only checked for
+			 * truthiness; it is not used as a status.
+			 *
+			 * @since 0.6.3
+			 *
+			 * @param string  $new_status The post's new status. Default is the new status slug, which is always truthy.
+			 * @param string  $old_status The post's previous status.
+			 * @param WP_Post $post       The post that changed status.
+			 */
+			$send_notification = apply_filters( 'ef_notification_status_change', $new_status, $old_status, $post );
+
+			/**
+			 * Filters whether to send a notification for a status transition of a specific post type.
+			 *
+			 * The dynamic portion of the hook name, `$post->post_type`, refers to the post
+			 * type slug. Runs only if `ef_notification_status_change` returned a truthy
+			 * value. A falsy value cancels the notification for this post type.
+			 *
+			 * @since 0.6.3
+			 *
+			 * @param string  $new_status The post's new status. Default is the new status slug.
+			 * @param string  $old_status The post's previous status.
+			 * @param WP_Post $post       The post that changed status.
+			 */
+			if ( ! $send_notification || ! apply_filters( "ef_notification_{$post->post_type}_status_change", $new_status, $old_status, $post ) ) {
 				return false;
 			}
 
@@ -710,6 +785,17 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			}
 
 			// No need to notify if it's a revision, auto-draft, or if post status wasn't changed.
+			/**
+			 * Filters the post statuses that don't trigger a status-change notification.
+			 *
+			 * If the post's new status is in the returned array, no notification is sent.
+			 *
+			 * @since 0.6
+			 *
+			 * @param string[] $ignored_statuses Status slugs that don't trigger a notification.
+			 *                                   Default is the old status, 'inherit' and 'auto-draft'.
+			 * @param string   $post_type        The post type slug.
+			 */
 			$ignored_statuses = apply_filters( 'ef_notification_ignored_statuses', [ $old_status, 'inherit', 'auto-draft' ], $post->post_type );
 
 			if ( ! in_array( $new_status, $ignored_statuses ) ) {
@@ -898,6 +984,18 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			}
 
 			// Kill switch for notification.
+			/**
+			 * Filters whether to send a notification for a new editorial comment.
+			 *
+			 * A falsy value stops auto-subscribing the commenter and post author, the email
+			 * and the webhook. The returned value is only checked for truthiness; the
+			 * original comment is still used.
+			 *
+			 * @since 0.6.3
+			 *
+			 * @param WP_Comment $comment The new editorial comment.
+			 * @param WP_Post    $post    The post the comment belongs to.
+			 */
 			if ( ! apply_filters( 'ef_notification_editorial_comment', $comment, $post ) ) {
 				return false;
 			}
@@ -914,11 +1012,13 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			$notification_list = get_comment_meta( $comment->comment_ID, 'notification_list', true );
 
 			// Set user to follow post, but make it filterable.
+			/** This filter is documented in modules/notifications/notifications.php */
 			if ( apply_filters( 'ef_notification_auto_subscribe_current_user', true, 'comment' ) ) {
 				$this->follow_post_user( $post, (int) $current_user->ID );
 			}
 
 			// Set the post author to follow the post but make it filterable.
+			/** This filter is documented in modules/notifications/notifications.php */
 			if ( apply_filters( 'ef_notification_auto_subscribe_post_author', true, 'comment' ) ) {
 				$this->follow_post_user( $post, (int) $post->post_author );
 			}
@@ -1020,8 +1120,42 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				$recipients = explode( ',', $recipients );
 			}
 
-			$subject         = apply_filters( 'ef_notification_send_email_subject', $subject, $action, $post );
-			$message         = apply_filters( 'ef_notification_send_email_message', $message, $action, $post );
+			/**
+			 * Filters the subject line of a notification email.
+			 *
+			 * @since 0.7.4
+			 *
+			 * @param string  $subject The email subject.
+			 * @param string  $action  The notification type: 'status-change' or 'comment'.
+			 * @param WP_Post $post    The post the notification is about.
+			 */
+			$subject = apply_filters( 'ef_notification_send_email_subject', $subject, $action, $post );
+
+			/**
+			 * Filters the plain-text body of a notification email.
+			 *
+			 * If the body is changed to HTML, also set a `Content-Type: text/html` header
+			 * with the {@see 'ef_notification_send_email_message_headers'} filter.
+			 *
+			 * @since 0.7.4
+			 *
+			 * @param string  $message The email body, with \r\n line endings.
+			 * @param string  $action  The notification type: 'status-change' or 'comment'.
+			 * @param WP_Post $post    The post the notification is about.
+			 */
+			$message = apply_filters( 'ef_notification_send_email_message', $message, $action, $post );
+
+			/**
+			 * Filters the headers of a notification email.
+			 *
+			 * Return headers in any form `wp_mail()` accepts: a string or an array of header lines.
+			 *
+			 * @since 0.7.5
+			 *
+			 * @param string  $message_headers The email headers. Default empty string.
+			 * @param string  $action          The notification type: 'status-change' or 'comment'.
+			 * @param WP_Post $post            The post the notification is about.
+			 */
 			$message_headers = apply_filters( 'ef_notification_send_email_message_headers', $message_headers, $action, $post );
 
 			if ( EF_NOTIFICATION_USE_CRON ) {
@@ -1059,7 +1193,18 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				'text' => $message,
 			];
 
-			// Apply filters to the payload.
+			/**
+			 * Filters the data sent to the notification webhook.
+			 *
+			 * The returned value is encoded with `wp_json_encode()` and sent as the request body.
+			 *
+			 * @since 0.10.0
+			 *
+			 * @param array              $payload The data to send. Default is an array with a 'text' key holding the message.
+			 * @param string             $action  The notification type: 'status-change' or 'comment'.
+			 * @param WP_User            $user    The user who made the change or wrote the comment.
+			 * @param WP_Post|WP_Comment $post    The post for 'status-change', or the editorial comment for 'comment'.
+			 */
 			$payload = apply_filters( 'ef_notification_send_to_webhook_payload', $payload, $action, $user, $post );
 
 			// The webhook is a side-effect fired from transition_post_status and editorial comment
@@ -1076,6 +1221,18 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				]
 			);
 			if ( is_wp_error( $response ) ) {
+				/**
+				 * Fires when the notification webhook request fails with a WP_Error.
+				 *
+				 * Does not fire when the webhook responds with an HTTP error status.
+				 *
+				 * @since 0.11.0
+				 *
+				 * @param WP_Error           $response The error returned by the request.
+				 * @param string             $action   The notification type: 'status-change' or 'comment'.
+				 * @param WP_User            $user     The user who made the change or wrote the comment.
+				 * @param WP_Post|WP_Comment $post     The post for 'status-change', or the editorial comment for 'comment'.
+				 */
 				do_action( 'ef_notification_webhook_failed', $response, $action, $user, $post );
 			}
 		}
@@ -1162,6 +1319,16 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			// Process the recipients for this email to be sent.
 			foreach ( $recipients as $key => $user_email ) {
 				// Don't send the email to the current user unless we've explicitly indicated they should receive it.
+				/**
+				 * Filters whether to email the current user about their own action.
+				 *
+				 * Runs once for each recipient address. The value is compared strictly with
+				 * false, so any other value keeps the current user in the recipient list.
+				 *
+				 * @since 0.7.1
+				 *
+				 * @param bool $email_current_user Whether to keep the current user in the recipient list. Default false.
+				 */
 				if ( false === apply_filters( 'ef_notification_email_current_user', false ) && wp_get_current_user()->user_email == $user_email ) {
 					unset( $recipients[ $key ] );
 				}
@@ -1170,9 +1337,14 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			/**
 			 * Filters the list of notification recipients.
 			 *
-			 * @param array   $recipients    List of recipient email addresses.
-			 * @param WP_Post $post          The post object.
-			 * @param bool    $return_string True if the recipients list will later be returned as a string.
+			 * Runs after the followers, following user groups and admin address are
+			 * collected and the current user has been removed.
+			 *
+			 * @since 0.6
+			 *
+			 * @param string[] $recipients    Recipient email addresses. Keys may not be sequential.
+			 * @param WP_Post  $post          The post the notification is about.
+			 * @param bool     $return_string Whether the list is returned as a comma-separated string after filtering.
 			 */
 			$recipients = apply_filters( 'ef_notification_recipients', $recipients, $post, $return_string );
 
@@ -1204,11 +1376,17 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			}
 
 			/**
-			 * Filters if a user can be notified. Defaults to true if they can edit the post/page.
+			 * Filters whether a user can be notified about a post.
 			 *
-			 * @param bool $can_be_notified True if the user can be notified.
-			 * @param WP_User|bool $user The user object, otherwise false.
-			 * @param int $post_id The post the user will be notified about.
+			 * Also decides whether the "No Access" badge shows next to the user in the
+			 * post's Notifications box.
+			 *
+			 * @since 0.9
+			 *
+			 * @param bool          $can_be_notified Whether the user can be notified. Default true if the user
+			 *                                       is a member of the current site and can edit the post.
+			 * @param WP_User|false $user            The user object, or false if the user couldn't be found.
+			 * @param int           $post_id         The post the user would be notified about.
 			 */
 			return (bool) apply_filters( 'ef_notification_user_can_be_notified', $can_be_notified, $user, $post_id );
 		}
@@ -1220,6 +1398,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 		 * @return int[] User IDs offered by the subscription picker.
 		 */
 		private function get_subscribable_user_ids() {
+			/** This filter is documented in common/php/class-module.php */
 			$args = apply_filters(
 				'ef_users_select_form_get_users_args',
 				array(
@@ -1512,6 +1691,16 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				'order'          => 'DESC',
 				'post_status'    => 'any',
 			];
+			/**
+			 * Filters the query arguments for the posts a user is following.
+			 *
+			 * Used by the "Posts I'm Following" dashboard widget. The user isn't passed
+			 * separately, so keep the `tax_query` to limit results to their posts.
+			 *
+			 * @since 0.6.5
+			 *
+			 * @param array $post_args Arguments for `get_posts()`.
+			 */
 			$post_args = apply_filters( 'ef_user_following_posts_query_args', $post_args );
 			$posts     = get_posts( $post_args );
 			return $posts;
