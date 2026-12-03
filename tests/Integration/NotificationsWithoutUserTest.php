@@ -19,6 +19,13 @@ class NotificationsWithoutUserTest extends TestCase {
 
 	protected static $author_id;
 
+	/**
+	 * Webhook request bodies captured during a test.
+	 *
+	 * @var string[]
+	 */
+	private $webhook_bodies = array();
+
 	public static function wpSetUpBeforeClass( $factory ) {
 		global $edit_flow;
 
@@ -41,8 +48,12 @@ class NotificationsWithoutUserTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		global $edit_flow;
+
 		// The mailer is shared, and other tests read the first email in it.
 		reset_phpmailer_instance();
+		$edit_flow->notifications->module->options->send_to_webhook = 'off';
+		$edit_flow->notifications->module->options->webhook_url     = '';
 		parent::tearDown();
 	}
 
@@ -89,6 +100,27 @@ class NotificationsWithoutUserTest extends TestCase {
 	}
 
 	/**
+	 * Capture webhook requests instead of sending them.
+	 *
+	 * @param false|array $response A preemptive response.
+	 * @param array       $args     Request arguments.
+	 * @return array A successful response.
+	 */
+	public function capture_webhook( $response, $args ) {
+		$this->webhook_bodies[] = $args['body'];
+
+		return array(
+			'headers'  => array(),
+			'body'     => '',
+			'response' => array(
+				'code'    => 200,
+				'message' => 'OK',
+			),
+			'cookies'  => array(),
+		);
+	}
+
+	/**
 	 * @covers EF_Notifications::notification_status_change
 	 */
 	public function test_publishing_a_scheduled_post_with_no_user_emails_followers(): void {
@@ -100,5 +132,46 @@ class NotificationsWithoutUserTest extends TestCase {
 		$email = $this->get_email_to_author();
 		$this->assertStringContainsString( 'was published by WordPress Scheduler', $email['body'] );
 		$this->assertStringContainsString( 'Edit: ' . admin_url( 'post.php?post=' . $post->ID . '&action=edit' ), $email['body'] );
+	}
+
+	/**
+	 * @covers EF_Notifications::notification_status_change
+	 */
+	public function test_publishing_a_scheduled_post_with_no_user_names_the_scheduler_in_the_webhook(): void {
+		global $edit_flow;
+
+		$post = $this->create_followed_scheduled_post();
+
+		$edit_flow->notifications->module->options->send_to_webhook = 'on';
+		$edit_flow->notifications->module->options->webhook_url     = 'https://hooks.example.com/edit-flow';
+		add_filter( 'pre_http_request', array( $this, 'capture_webhook' ), 10, 2 );
+
+		wp_publish_post( $post );
+
+		$this->assertCount( 1, $this->webhook_bodies, 'One webhook request should be sent.' );
+		$payload = json_decode( $this->webhook_bodies[0], true );
+		$this->assertStringStartsWith( '*WordPress Scheduler* changed the status of', $payload['text'] );
+	}
+
+	/**
+	 * @covers EF_Notifications::notification_status_change
+	 */
+	public function test_creating_a_post_with_no_user_names_the_scheduler(): void {
+		global $edit_flow;
+
+		$post = self::factory()->post->create_and_get(
+			array(
+				'post_author' => self::$author_id,
+				'post_status' => 'draft',
+			)
+		);
+		$edit_flow->notifications->follow_post_user( $post, self::$author_id );
+		wp_set_current_user( 0 );
+		reset_phpmailer_instance();
+
+		$edit_flow->notifications->notification_status_change( 'draft', 'new', $post );
+
+		$email = $this->get_email_to_author();
+		$this->assertStringContainsString( ') was created by WordPress Scheduler', $email['body'] );
 	}
 }

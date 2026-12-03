@@ -762,7 +762,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 					/* translators: 1: site name, 2: post type, 3. post title */
 					$subject = sprintf( __( '[%1$s] New %2$s Created: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
 					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( 'A new %1$s (#%2$s "%3$s") was created by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user->display_name ) . "\r\n";
+					$body .= sprintf( __( 'A new %1$s (#%2$s "%3$s") was created by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
 				} elseif ( 'trash' == $new_status ) {
 					/* translators: 1: site name, 2: post type, 3. post title */
 					$subject = sprintf( __( '[%1$s] %2$s Trashed: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
@@ -847,7 +847,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				if ( 'on' === $this->module->options->send_to_webhook ) {
 					/* translators: 1: user name, 2: post type, 3: post id, 4: edit link, 5: post title, 6: old status, 7: new status */
 					$format = __( '*%1$s* changed the status of *%2$s #%3$s - <%4$s|%5$s>* from *%6$s* to *%7$s*', 'edit-flow' );
-					$text   = sprintf( $format, $current_user->display_name, $post_type, $post_id, $edit_link, $post_title, $old_status_friendly_name, $new_status_friendly_name );
+					$text   = sprintf( $format, $current_user_display_name, $post_type, $post_id, $edit_link, $post_title, $old_status_friendly_name, $new_status_friendly_name );
 
 					$this->send_to_webhook( $text, 'status-change', $current_user, $post );
 				}
