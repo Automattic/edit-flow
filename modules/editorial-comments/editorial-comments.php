@@ -318,9 +318,10 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 					 * @param string $user_id    The comment author's user ID, as a numeric string.
 					 */
 					$show_email_link = apply_filters( 'ef_editorial_comment_show_email_link', false, $comment->user_id );
-					$comment_author  = $show_email_link
-						? comment_author_email_link( $comment->comment_author )
-						: esc_html( $comment->comment_author );
+					$comment_author  = $show_email_link ? get_comment_author_email_link( $comment->comment_author, '', '', $comment ) : '';
+					if ( '' === $comment_author ) {
+						$comment_author = esc_html( $comment->comment_author );
+					}
 
 					/* translators: 1: comment author name (or email link), 2: the date of the comment, 3: the time of the comment */
 					printf( wp_kses_post( __( '<span class="comment-author">%1$s</span><span class="meta"> said on %2$s at %3$s</span>', 'edit-flow' ) ),
@@ -423,7 +424,7 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 					// phpcs:ignore WordPressVIPMinimum.Variables.ServerVariables.UserControlledHeaders, WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___SERVER__HTTP_USER_AGENT__
 					'comment_agent'        => isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '',
 					'comment_date'         => $time,
-					'comment_date_gmt'     => $time,
+					'comment_date_gmt'     => get_gmt_from_date( $time ),
 					// Set to -1?
 					'comment_approved'     => self::comment_type,
 				);
