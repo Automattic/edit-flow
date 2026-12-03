@@ -835,9 +835,44 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				$new_status = $this->get_default_custom_status()->slug;
 			}
 
+			// Note the posts being moved, so their caches can be cleared afterwards.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Must read the database, not a possibly stale cache.
+			$post_ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_status = %s", $old_status ) );
+
 			// Make the database call.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Bulk status reassignment requires direct query.
 			$result = $wpdb->update( $wpdb->posts, [ 'post_status' => $new_status ], [ 'post_status' => $old_status ], [ '%s' ] );
+
+			$this->clean_caches_after_status_change( $post_ids );
+		}
+
+		/**
+		 * Clear the caches a direct status update leaves stale: each moved post, the post
+		 * counts, and the last-post dates. This is what core clears when a post's status
+		 * changes, so callers don't need to flush the whole object cache.
+		 *
+		 * @since 0.11.2
+		 *
+		 * @param int[] $post_ids IDs of the posts whose status changed.
+		 */
+		public function clean_caches_after_status_change( $post_ids ) {
+			// ponytail: one clean_post_cache() per post; move to batched cron if huge statuses time out in the admin.
+			foreach ( $post_ids as $post_id ) {
+				clean_post_cache( (int) $post_id );
+			}
+
+			foreach ( get_post_types() as $post_type ) {
+				wp_cache_delete( _count_posts_cache_key( $post_type ), 'counts' );
+				wp_cache_delete( _count_posts_cache_key( $post_type, 'readable' ), 'counts' );
+				foreach ( [ 'server', 'gmt', 'blog' ] as $timezone ) {
+					wp_cache_delete( "lastpostdate:$timezone:$post_type", 'timeinfo' );
+				}
+			}
+
+			foreach ( [ 'server', 'gmt', 'blog' ] as $timezone ) {
+				wp_cache_delete( "lastpostmodified:$timezone", 'timeinfo' );
+				wp_cache_delete( "lastpostdate:$timezone", 'timeinfo' );
+			}
 		}
 
 		/**
@@ -1226,10 +1261,8 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			}
 
 			// Perform the migration.
+			// This also clears the caches of the moved posts.
 			$this->reassign_post_status( $from_status, $to_status );
-
-			// Clear caches.
-			wp_cache_flush();
 
 			$redirect_url = $this->get_link(
 				[
