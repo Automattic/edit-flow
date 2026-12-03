@@ -1852,33 +1852,33 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				?>
 		<table class="form-table">
 			<tr class="form-field form-required">
-				<th scope="row" valign="top"><label for="name"><?php _e( 'Name', 'edit-flow' ); ?></label></th>
+				<th scope="row" valign="top"><label for="name"><?php esc_html_e( 'Name', 'edit-flow' ); ?></label></th>
 				<td><input name="name" id="name" type="text" value="<?php echo esc_attr( $name ); ?>" size="40" aria-required="true" />
 				<?php $edit_flow->settings->helper_print_error_or_description( 'name', __( 'The name is for labeling the metadata field.', 'edit-flow' ) ); ?>
 			</tr>
 			<tr class="form-field">
-				<th scope="row" valign="top"><?php _e( 'Slug', 'edit-flow' ); ?></th>
+				<th scope="row" valign="top"><?php esc_html_e( 'Slug', 'edit-flow' ); ?></th>
 				<td>
 					<input type="text" disabled="disabled" value="<?php echo esc_attr( $term->slug ); ?>" />
-					<p class="description"><?php _e( 'The slug cannot be changed once the term has been created.', 'edit-flow' ); ?></p>
+					<p class="description"><?php esc_html_e( 'The slug cannot be changed once the term has been created.', 'edit-flow' ); ?></p>
 				</td>
 			</tr>
 			<tr class="form-field">
-				<th scope="row" valign="top"><label for="description"><?php _e( 'Description', 'edit-flow' ); ?></label></th>
+				<th scope="row" valign="top"><label for="description"><?php esc_html_e( 'Description', 'edit-flow' ); ?></label></th>
 				<td>
 					<textarea name="description" id="description" rows="5" cols="50" style="width: 97%;"><?php echo esc_html( $description ); ?></textarea>
 				<?php $edit_flow->settings->helper_print_error_or_description( 'description', __( 'The description can be used to communicate with your team about what the metadata is for.', 'edit-flow' ) ); ?>
 				</td>
 			</tr>
 			<tr class="form-field">
-				<th scope="row" valign="top"><?php _e( 'Type', 'edit-flow' ); ?></th>
+				<th scope="row" valign="top"><?php esc_html_e( 'Type', 'edit-flow' ); ?></th>
 				<td>
 					<input type="text" disabled="disabled" value="<?php echo esc_attr( $metadata_types[ $type ] ); ?>" />
-					<p class="description"><?php _e( 'The metadata type cannot be changed once created.', 'edit-flow' ); ?></p>
+					<p class="description"><?php esc_html_e( 'The metadata type cannot be changed once created.', 'edit-flow' ); ?></p>
 				</td>
 			</tr>
 			<tr class="form-field">
-				<th scope="row" valign="top"><?php _e( 'Viewable', 'edit-flow' ); ?></th>
+				<th scope="row" valign="top"><?php esc_html_e( 'Viewable', 'edit-flow' ); ?></th>
 				<td>
 					<?php
 						$metadata_viewable_options = array(
@@ -1898,7 +1898,7 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 		</table>
 		<p class="submit">
 				<?php submit_button( __( 'Update Metadata Term', 'edit-flow' ), 'primary', 'submit', false ); ?>
-		<a class="cancel-settings-link" href="<?php echo esc_url( add_query_arg( 'page', $this->module->settings_slug, get_admin_url( null, 'admin.php' ) ) ); ?>"><?php _e( 'Cancel', 'edit-flow' ); ?></a>
+		<a class="cancel-settings-link" href="<?php echo esc_url( add_query_arg( 'page', $this->module->settings_slug, get_admin_url( null, 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Cancel', 'edit-flow' ); ?></a>
 		</p>
 		</form>
 
@@ -1940,22 +1940,22 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 			<?php // phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Form fields escaped with esc_attr() or compared against whitelists. ?>
 			<form class="add:the-list:" action="<?php echo esc_url( add_query_arg( array( 'page' => $this->module->settings_slug ), get_admin_url( null, 'admin.php' ) ) ); ?>" method="post" id="addmetadata" name="addmetadata">
 			<div class="form-field form-required">
-				<label for="metadata_name"><?php _e( 'Name', 'edit-flow' ); ?></label>
+				<label for="metadata_name"><?php esc_html_e( 'Name', 'edit-flow' ); ?></label>
 					<input type="text" aria-required="true" size="20" maxlength="200" id="metadata_name" name="metadata_name" value="<?php echo ( empty( $_POST['metadata_name'] ) ? '' : esc_attr( wp_unslash( $_POST['metadata_name'] ) ) ); ?>" />
 				<?php $edit_flow->settings->helper_print_error_or_description( 'name', __( 'The name is for labeling the metadata field.', 'edit-flow' ) ); ?>
 			</div>
 			<div class="form-field form-required">
-				<label for="metadata_slug"><?php _e( 'Slug', 'edit-flow' ); ?></label>
+				<label for="metadata_slug"><?php esc_html_e( 'Slug', 'edit-flow' ); ?></label>
 					<input type="text" aria-required="true" size="20" maxlength="200" id="metadata_slug" name="metadata_slug" value="<?php echo ( empty( $_POST['metadata_slug'] ) ? '' : esc_attr( wp_unslash( $_POST['metadata_slug'] ) ) ); ?>" />
 				<?php $edit_flow->settings->helper_print_error_or_description( 'slug', __( 'The "slug" is the URL-friendly version of the name. It is usually all lowercase and contains only letters, numbers, and hyphens.', 'edit-flow' ) ); ?>
 			</div>
 			<div class="form-field">
-				<label for="metadata_description"><?php _e( 'Description', 'edit-flow' ); ?></label>
+				<label for="metadata_description"><?php esc_html_e( 'Description', 'edit-flow' ); ?></label>
 					<textarea cols="40" rows="5" id="metadata_description" name="metadata_description"><?php echo ( empty( $_POST['metadata_description'] ) ? '' : esc_textarea( sanitize_textarea_field( wp_unslash( $_POST['metadata_description'] ) ) ) ); ?></textarea>
 				<?php $edit_flow->settings->helper_print_error_or_description( 'description', __( 'The description can be used to communicate with your team about what the metadata is for.', 'edit-flow' ) ); ?>
 			</div>
 			<div class="form-field form-required">
-				<label for="metadata_type"><?php _e( 'Type', 'edit-flow' ); ?></label>
+				<label for="metadata_type"><?php esc_html_e( 'Type', 'edit-flow' ); ?></label>
 				<?php
 					$metadata_types = $this->get_supported_metadata_types();
 					// Select the previously selected metadata type if a valid one exists.
@@ -1969,7 +1969,7 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				<?php $edit_flow->settings->helper_print_error_or_description( 'type', __( 'Indicate the type of editorial metadata.', 'edit-flow' ) ); ?>
 			</div>
 			<div class="form-field form-required">
-				<label for="metadata_viewable"><?php _e( 'Viewable', 'edit-flow' ); ?></label>
+				<label for="metadata_viewable"><?php esc_html_e( 'Viewable', 'edit-flow' ); ?></label>
 				<?php
 					$metadata_viewable_options = array(
 						'no'  => __( 'No', 'edit-flow' ),
@@ -2075,7 +2075,7 @@ class EF_Editorial_Metadata_List_Table extends WP_List_Table {
 	 * @since 0.7
 	 */
 	public function no_items() {
-		_e( 'No editorial metadata found.', 'edit-flow' );
+		esc_html_e( 'No editorial metadata found.', 'edit-flow' );
 	}
 
 	/**
@@ -2200,18 +2200,18 @@ class EF_Editorial_Metadata_List_Table extends WP_List_Table {
 	<form method="get" action=""><table style="display: none"><tbody id="inlineedit">
 		<tr id="inline-edit" class="inline-edit-row" style="display: none"><td colspan="<?php echo esc_attr( $this->get_column_count() ); ?>" class="colspanchange">
 			<fieldset><div class="inline-edit-col">
-				<h4><?php _e( 'Quick Edit', 'edit-flow' ); ?></h4>
+				<h4><?php esc_html_e( 'Quick Edit', 'edit-flow' ); ?></h4>
 				<label>
-					<span class="title"><?php _e( 'Name', 'edit-flow' ); ?></span>
+					<span class="title"><?php esc_html_e( 'Name', 'edit-flow' ); ?></span>
 					<span class="input-text-wrap"><input type="text" name="name" class="ptitle" value="" maxlength="200" /></span>
 				</label>
 				<label>
-					<span class="title"><?php _e( 'Description', 'edit-flow' ); ?></span>
+					<span class="title"><?php esc_html_e( 'Description', 'edit-flow' ); ?></span>
 					<span class="input-text-wrap"><input type="text" name="description" class="pdescription" value="" /></span>
 				</label>
 			</div></fieldset>
 		<p class="inline-edit-save submit">
-			<a accesskey="c" href="#inline-edit" title="<?php _e( 'Cancel', 'edit-flow' ); ?>" class="cancel button-secondary alignleft"><?php _e( 'Cancel', 'edit-flow' ); ?></a>
+			<a accesskey="c" href="#inline-edit" title="<?php esc_attr_e( 'Cancel', 'edit-flow' ); ?>" class="cancel button-secondary alignleft"><?php esc_html_e( 'Cancel', 'edit-flow' ); ?></a>
 			<?php $update_text = __( 'Update Metadata Term', 'edit-flow' ); ?>
 			<a accesskey="s" href="#inline-edit" title="<?php echo esc_attr( $update_text ); ?>" class="save button-primary alignright"><?php echo esc_html( $update_text ); ?></a>
 			<img class="waiting" style="display:none;" src="<?php echo esc_url( admin_url( 'images/wpspin_light.gif' ) ); ?>" alt="" />

@@ -340,12 +340,12 @@ if ( ! class_exists( 'EF_Settings' ) ) {
 					if ( 'on' == $mod_data->options->enabled ) {
 						echo ' style="display:none;"';
 					}
-					echo ' value="' . esc_textarea( __( 'Enable', 'edit-flow' ) ) . '" />';
+					echo ' value="' . esc_attr__( 'Enable', 'edit-flow' ) . '" />';
 					echo '<input type="submit" class="button-secondary button-remove button enable-disable-edit-flow-module"';
 					if ( 'off' == $mod_data->options->enabled ) {
 						echo ' style="display:none;"';
 					}
-					echo ' value="' . esc_textarea( __( 'Disable', 'edit-flow' ) ) . '" />';
+					echo ' value="' . esc_attr__( 'Disable', 'edit-flow' ) . '" />';
 					echo '</p>';
 					wp_nonce_field( 'change-edit-flow-module-nonce', 'change-module-nonce-' . $mod_data->slug, false );
 					echo '</form>';

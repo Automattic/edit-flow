@@ -655,7 +655,7 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 				?>
 									">
 		<div id="col-right"><div class="col-wrap"><div id="ef-usergroup-users" class="form-wrap">
-			<h4><?php _e( 'Users', 'edit-flow' ); ?></h4>
+			<h4><?php esc_html_e( 'Users', 'edit-flow' ); ?></h4>
 				<?php
 				$select_form_args = array(
 					'list_class' => 'ef-post_following_list',
@@ -672,18 +672,18 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 				wp_nonce_field( 'edit-usergroup' );
 				?>
 			<div class="form-field form-required">
-				<label for="name"><?php _e( 'Name', 'edit-flow' ); ?></label>
+				<label for="name"><?php esc_html_e( 'Name', 'edit-flow' ); ?></label>
 				<input name="name" id="name" type="text" value="<?php echo esc_attr( $name ); ?>" size="40" maxlength="40" aria-required="true" />
 				<?php $edit_flow->settings->helper_print_error_or_description( 'name', __( 'The name is used to identify the user group.', 'edit-flow' ) ); ?>
 			</div>
 			<div class="form-field">
-				<label for="description"><?php _e( 'Description', 'edit-flow' ); ?></label>
+				<label for="description"><?php esc_html_e( 'Description', 'edit-flow' ); ?></label>
 				<textarea name="description" id="description" rows="5" cols="40"><?php echo esc_html( $description ); ?></textarea>
 				<?php $edit_flow->settings->helper_print_error_or_description( 'description', __( 'The description is primarily for administrative use, to give you some context on what the user group is to be used for.', 'edit-flow' ) ); ?>
 			</div>
 			<p class="submit">
 				<?php submit_button( __( 'Update User Group', 'edit-flow' ), 'primary', 'submit', false ); ?>
-			<a class="cancel-settings-link" href="<?php echo esc_url( $this->get_link() ); ?>"><?php _e( 'Cancel', 'edit-flow' ); ?></a>
+			<a class="cancel-settings-link" href="<?php echo esc_url( $this->get_link() ); ?>"><?php esc_html_e( 'Cancel', 'edit-flow' ); ?></a>
 			</p>
 		</div></div></div>
 		</form>
@@ -695,7 +695,7 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 				$wp_list_table->prepare_items();
 			?>
 			<script type="text/javascript">
-				var ef_confirm_delete_usergroup_string = "<?php _e( 'Are you sure you want to delete the user group?', 'edit-flow' ); ?>";
+				var ef_confirm_delete_usergroup_string = "<?php echo esc_js( __( 'Are you sure you want to delete the user group?', 'edit-flow' ) ); ?>";
 			</script>
 			<div id="col-right"><div class="col-wrap">
 				<?php $wp_list_table->display(); ?>
@@ -718,13 +718,13 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 					<?php // Custom form for adding a new Usergroup. ?>
 					<form class="add:the-list:" action="<?php echo esc_url( $this->get_link() ); ?>" method="post" id="addusergroup" name="addusergroup">
 					<div class="form-field form-required">
-						<label for="name"><?php _e( 'Name', 'edit-flow' ); ?></label>
+						<label for="name"><?php esc_html_e( 'Name', 'edit-flow' ); ?></label>
 						<?php // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Value is escaped with esc_attr. ?>
 						<input type="text" aria-required="true" id="name" name="name" maxlength="40" value="<?php echo ( empty( $_POST['name'] ) ? '' : esc_attr( wp_unslash( $_POST['name'] ) ) ); ?>"/>
 						<?php $edit_flow->settings->helper_print_error_or_description( 'name', __( 'The name is used to identify the user group.', 'edit-flow' ) ); ?>
 					</div>
 					<div class="form-field">
-						<label for="description"><?php _e( 'Description', 'edit-flow' ); ?></label>
+						<label for="description"><?php esc_html_e( 'Description', 'edit-flow' ); ?></label>
 						<textarea cols="40" rows="5" id="description" name="description"><?php echo ( empty( $_POST['description'] ) ? '' : esc_textarea( sanitize_textarea_field( wp_unslash( $_POST['description'] ) ) ) ); ?></textarea>
 						<?php $edit_flow->settings->helper_print_error_or_description( 'description', __( 'The description is primarily for administrative use, to give you some context on what the user group is to be used for.', 'edit-flow' ) ); ?>
 					</div>
@@ -762,11 +762,11 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 			?>
 		<table id="ef-user-usergroups" class="form-table"><tbody><tr>
 			<th>
-				<h3><?php _e( 'Usergroups', 'edit-flow' ); ?></h3>
+				<h3><?php esc_html_e( 'Usergroups', 'edit-flow' ); ?></h3>
 				<?php if ( wp_get_current_user()->ID === $user_id ) : ?>
-				<p><?php _e( 'Select the user groups that you would like to be a part of:', 'edit-flow' ); ?></p>
+				<p><?php esc_html_e( 'Select the user groups that you would like to be a part of:', 'edit-flow' ); ?></p>
 				<?php else : ?>
-				<p><?php _e( 'Select the user groups that this user should be a part of:', 'edit-flow' ); ?></p>
+				<p><?php esc_html_e( 'Select the user groups that this user should be a part of:', 'edit-flow' ); ?></p>
 				<?php endif; ?>
 			</th>
 			<td>
@@ -1358,15 +1358,15 @@ if ( ! class_exists( 'EF_Usergroups_List_Table' ) ) {
 			) ) ) . '">' . esc_html( $usergroup->name ) . '</a></strong>';
 
 			$actions                            = array();
-			$actions['edit edit-usergroup']     = sprintf( '<a href="%1$s">' . __( 'Edit', 'edit-flow' ) . '</a>', esc_url( $edit_flow->user_groups->get_link( array(
+			$actions['edit edit-usergroup']     = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $edit_flow->user_groups->get_link( array(
 				'action'       => 'edit-usergroup',
 				'usergroup-id' => $usergroup->term_id,
-			) ) ) );
+			) ) ), esc_html__( 'Edit', 'edit-flow' ) );
 			$actions['inline hide-if-no-js']    = '<a href="#" class="editinline">' . __( 'Quick&nbsp;Edit', 'edit-flow' ) . '</a>';
-			$actions['delete delete-usergroup'] = sprintf( '<a href="%1$s">' . __( 'Delete', 'edit-flow' ) . '</a>', esc_url( $edit_flow->user_groups->get_link( array(
+			$actions['delete delete-usergroup'] = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $edit_flow->user_groups->get_link( array(
 				'action'       => 'delete-usergroup',
 				'usergroup-id' => $usergroup->term_id,
-			) ) ) );
+			) ) ), esc_html__( 'Delete', 'edit-flow' ) );
 
 			$output .= $this->row_actions( $actions, false );
 			$output .= '<div class="hidden" id="inline_' . (int) $usergroup->term_id . '">';
@@ -1442,11 +1442,11 @@ if ( ! class_exists( 'EF_Usergroups_List_Table' ) ) {
 			<fieldset><div class="inline-edit-col">
 				<h4><?php esc_html_e( 'Quick Edit', 'edit-flow' ); ?></h4>
 				<label>
-					<span class="title"><?php _e( 'Name', 'edit-flow' ); ?></span>
+					<span class="title"><?php esc_html_e( 'Name', 'edit-flow' ); ?></span>
 					<span class="input-text-wrap"><input type="text" name="name" class="ptitle" value="" maxlength="40" /></span>
 				</label>
 				<label>
-					<span class="title"><?php _e( 'Description', 'edit-flow' ); ?></span>
+					<span class="title"><?php esc_html_e( 'Description', 'edit-flow' ); ?></span>
 					<span class="input-text-wrap"><input type="text" name="description" class="pdescription" value="" /></span>
 				</label>
 			</div></fieldset>

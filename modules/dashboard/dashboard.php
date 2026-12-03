@@ -253,7 +253,7 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 				</tbody>
 			</table>
 				<?php if ( isset( $edit_custom_status_url ) ) : ?>
-				<span class="small"><a href="<?php echo esc_url( $edit_custom_status_url ); ?>"><?php _e( 'Edit Custom Statuses', 'edit-flow' ); ?></a></span>
+				<span class="small"><a href="<?php echo esc_url( $edit_custom_status_url ); ?>"><?php esc_html_e( 'Edit Custom Statuses', 'edit-flow' ); ?></a></span>
 			<?php endif; ?>
 		</div>
 			<?php

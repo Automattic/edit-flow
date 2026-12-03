@@ -419,9 +419,9 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			<div id="ef-post_following_box">
 				<a name="subscriptions"></a>
 
-				<p><?php _e( 'Select the users and user groups that should receive email notifications when the status of this post is updated or when an editorial comment is added.', 'edit-flow' ); ?></p>
+				<p><?php esc_html_e( 'Select the users and user groups that should receive email notifications when the status of this post is updated or when an editorial comment is added.', 'edit-flow' ); ?></p>
 				<div id="ef-post_following_users_box">
-					<h4><?php _e( 'Users', 'edit-flow' ); ?></h4>
+					<h4><?php esc_html_e( 'Users', 'edit-flow' ); ?></h4>
 					<?php
 					$followers        = $this->get_following_users( $post->ID, 'id' );
 					$select_form_args = [
@@ -433,7 +433,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 
 				<?php if ( $this->module_enabled( 'user_groups' ) && in_array( $this->get_current_post_type(), $this->get_post_types_for_module( $edit_flow->user_groups->module ) ) ) : ?>
 				<div id="ef-post_following_usergroups_box">
-					<h4><?php _e( 'User Groups', 'edit-flow' ); ?></h4>
+					<h4><?php esc_html_e( 'User Groups', 'edit-flow' ); ?></h4>
 					<?php
 					$following_usergroups = $this->get_following_usergroups( $post->ID, 'ids' );
 					$edit_flow->user_groups->usergroups_select_form( $following_usergroups );
