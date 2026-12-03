@@ -6,7 +6,7 @@
 
 .ef-psw-content .table table tbody tr {line-height:22px; border-bottom:1px solid #e5e5e5; }
 
-.ef-psw-content td.b a {color:#ba2000;margin-right:10px; font-family: Georgia, 'Times New Roman', 'Bitstream Charter', Times, serif; font-size: 18px; padding-right: 6px; text-align: right;}
+.ef-psw-content td.b a {color:#ba2000;margin-inline-end:10px; font-family: Georgia, 'Times New Roman', 'Bitstream Charter', Times, serif; font-size: 18px; padding-inline-end: 6px; text-align: end;}
 
 .ef-psw-content span.small a {color:#989898;font-weight:normal;font-style:normal;line-height:22px;}
 
@@ -34,33 +34,34 @@
 }
 
 #quick-pitch-notification p {
-	padding-left: 10px;
+	padding-inline-start: 10px;
 }
 
 #quick_pitch_widget h4 {
 	font-family: "Lucida Grande", Verdana, Arial, "Bitstream Vera Sans", sans-serif !important;
-	float: left;
+	float: inline-start;
 	width: 5.5em;
 	clear: both;
 	font-weight: normal;
-	text-align: right;
+	text-align: end;
 	padding-top: 3px !important;
 	font-size: 12px !important;
 	line-height: 1.2em;
 }
 
 #quick_pitch_widget h4 label {
-	margin-right: 10px;
+	margin-inline-end: 10px;
 }
 
 #ef_author_div {
 	padding-bottom: 9px;
-	padding-right: 3px;
+	padding-inline-end: 3px;
 }
 
 #quick_pitch_widget .input-text-wrap,
 #quick_pitch_widget .textarea-wrap {
-	margin: 0 0 1em 5em;
+	margin-block: 0 1em;
+	margin-inline: 5em 0;
 }
 
 #ef_description_div {
@@ -73,7 +74,7 @@
 
 .ef-submit {
 	height: 20px;
-	text-align: right;
+	text-align: end;
 }
 
 /* Posts I'm Following */
@@ -96,7 +97,7 @@
 
 /** Dashboard Notepad **/
 #dashboard-notepad #dashboard-notepad-submit-buttons {
-	float: right;
+	float: inline-end;
 }
 
 #dashboard-notepad #dashboard-notepad-last-updated {
@@ -106,5 +107,5 @@
 }
 
 #dashboard-notepad .submit #dashboard-notepad-last-updated {
-	float: left;
+	float: inline-start;
 }
