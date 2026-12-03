@@ -109,7 +109,7 @@ After you've committed, push to your fork and create a pull request against the 
 Extending Edit Flow
 ------
 
-Not sure you're ready to write a patch? Why not try extending Edit Flow? Take a look [here](http://editflow.org/extend/) for some ideas on how to extend current Edit Flow functionality.
+Not sure you're ready to write a patch? Why not try extending Edit Flow? The [recipes for customizing Edit Flow](docs/customizing.md) and the [hook reference](docs/hooks.md) show what you can change without touching Edit Flow's own code.
 
 The [Edit Flow Support Forums](https://wordpress.org/support/plugin/edit-flow) often have requests to add functionality to Edit Flow. Try and see if you can create this functionality by extending Edit Flow without modifying Edit Flow core. 
 
