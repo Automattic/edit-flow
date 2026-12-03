@@ -221,4 +221,31 @@ class StatusMigrationTest extends TestCase {
 		$this->expectException( \WPDieException::class );
 		$this->custom_status->handle_migrate_status();
 	}
+
+	/**
+	 * Reassigning a status updates the posts with a direct query, so it must clear their
+	 * cached copies; otherwise they keep reporting the old status until the cache expires.
+	 * Deleting or renaming a status goes through the same method.
+	 */
+	public function test_reassign_post_status_clears_post_cache() {
+		$post_id = $this->factory()->post->create( array( 'post_status' => 'pitch' ) );
+		$this->assertSame( 'pitch', get_post( $post_id )->post_status );
+
+		$this->custom_status->reassign_post_status( 'pitch', 'draft' );
+
+		$this->assertSame( 'draft', get_post( $post_id )->post_status );
+	}
+
+	/**
+	 * Reassigning a status must clear the cached post counts as well.
+	 */
+	public function test_reassign_post_status_clears_post_counts() {
+		$this->factory()->post->create( array( 'post_status' => 'pitch' ) );
+		$this->assertSame( 1, (int) wp_count_posts( 'post' )->pitch );
+
+		$this->custom_status->reassign_post_status( 'pitch', 'draft' );
+
+		$this->assertSame( 0, (int) ( wp_count_posts( 'post' )->pitch ?? 0 ) );
+	}
+
 }
