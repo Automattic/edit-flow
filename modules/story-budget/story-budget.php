@@ -514,19 +514,6 @@ class EF_Story_Budget extends EF_Module {
 		// Update the current user's filters with the variables set in $_GET.
 		$this->user_filters = $this->update_user_filters();
 
-		if ( ! empty( $this->user_filters[ $this->taxonomy_used ] ) ) {
-			$terms   = array();
-			$terms[] = get_term( $this->user_filters[ $this->taxonomy_used ], $this->taxonomy_used );
-		} else {
-			// Get all of the terms from the taxonomy, regardless whether there are published posts.
-			$terms = get_terms( array(
-				'taxonomy'   => $this->taxonomy_used,
-				'orderby'    => 'name',
-				'order'      => 'asc',
-				'hide_empty' => 0,
-				'parent'     => 0,
-			));
-		}
 		/**
 		 * Filters the terms shown as boxes on the Story Budget.
 		 *
@@ -534,11 +521,13 @@ class EF_Story_Budget extends EF_Module {
 		 * array order, and each term needs `term_id` and `name`.
 		 *
 		 * @since 0.6.3
+		 * @since 0.11.2 Holds only the chosen term when one is chosen in the term filter.
 		 *
 		 * @param WP_Term[] $terms Top-level terms of the Story Budget taxonomy, ordered by
-		 *                         name, including empty ones.
+		 *                         name, including empty ones, or the term chosen in the
+		 *                         term filter.
 		 */
-		$this->terms = apply_filters( 'ef_story_budget_filter_terms', $terms );
+		$this->terms = apply_filters( 'ef_story_budget_filter_terms', $this->get_terms_to_show() );
 
 		$wrap_classes = 'wrap';
 		if ( $this->show_excerpts ) {
@@ -610,6 +599,33 @@ class EF_Story_Budget extends EF_Module {
 	}
 
 	/**
+	 * Get the terms to show a box for: the term chosen in the filter, or every top-level term.
+	 *
+	 * @return array Term objects.
+	 */
+	public function get_terms_to_show() {
+		if ( ! empty( $this->user_filters['cat'] ) ) {
+			$term = get_term( (int) $this->user_filters['cat'], $this->taxonomy_used );
+			if ( $term instanceof WP_Term ) {
+				return array( $term );
+			}
+		}
+
+		// Get all of the terms from the taxonomy, regardless whether there are published posts.
+		$terms = get_terms(
+			array(
+				'taxonomy'   => $this->taxonomy_used,
+				'orderby'    => 'name',
+				'order'      => 'asc',
+				'hide_empty' => 0,
+				'parent'     => 0,
+			)
+		);
+
+		return is_array( $terms ) ? $terms : array();
+	}
+
+	/**
 	 * Get all of the posts for a given term based on filters.
 	 *
 	 * @param object $term The term we're getting posts for.
@@ -633,6 +649,10 @@ class EF_Story_Budget extends EF_Module {
 			'posts_per_page' => apply_filters( 'ef_story_budget_max_query', 200 ),
 		);
 		$args     = array_merge( $defaults, $args );
+
+		// The term filter is applied through the term's own box, below. Passed through as
+		// 'cat', WP_Query would read it as a category ID whatever the taxonomy.
+		unset( $args['cat'] );
 
 		// Filter to the term and any children if it's hierarchical.
 		$arg_terms = array(
@@ -669,7 +689,8 @@ class EF_Story_Budget extends EF_Module {
 
 		$beginning_date = strtotime( $this->user_filters['start_date'] );
 		$days_to_show   = $this->user_filters['number_days'];
-		$ending_date    = $beginning_date + ( $days_to_show * DAY_IN_SECONDS );
+		// The range includes the start day, and 'before' is inclusive, so it ends on the last day shown.
+		$ending_date = $beginning_date + ( ( $days_to_show - 1 ) * DAY_IN_SECONDS );
 
 		$args['date_query'] = array(
 			'after'     => date( 'Y-m-d', $beginning_date ),
@@ -683,9 +704,10 @@ class EF_Story_Budget extends EF_Module {
 		 * Runs once per term box on each page load.
 		 *
 		 * @since 0.8
+		 * @since 0.11.2 No longer includes `cat`, which the term's box already applies.
 		 *
 		 * @param array $args Query arguments. Includes the user's filters (`post_status`,
-		 *                    `cat`, `author` and any keys added through
+		 *                    `author` and any keys added through
 		 *                    {@see 'ef_story_budget_filter_values'}), `posts_per_page`, a
 		 *                    `tax_query` for the term and its children, and a
 		 *                    `date_query` for the chosen date range.
@@ -845,7 +867,7 @@ class EF_Story_Budget extends EF_Module {
 				return $output;
 			case 'post_modified':
 				// translators: %s: human-readable time difference.
-				return sprintf( esc_html__( '%s ago', 'edit-flow' ), human_time_diff( get_the_time( 'U', $post->ID ), current_time( 'timestamp' ) ) ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- Used for relative time display.
+				return sprintf( esc_html__( '%s ago', 'edit-flow' ), human_time_diff( (int) get_post_modified_time( 'U', true, $post ), time() ) );
 			default:
 				break;
 		}
@@ -1265,7 +1287,7 @@ class EF_Story_Budget extends EF_Module {
 		$final_statuses = [];
 
 		foreach ( $post_stati as $status ) {
-			if ( ! empty( $custom_status_slug_keys[ $status->name ] ) ) {
+			if ( isset( $custom_status_slug_keys[ $status->name ] ) ) {
 				$final_statuses[] = $status;
 			}
 		}
