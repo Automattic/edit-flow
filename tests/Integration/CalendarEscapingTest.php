@@ -47,7 +47,7 @@ class CalendarEscapingTest extends TestCase {
 	 * a bare & via a filter so the assertion fails on the pre-fix code (where
 	 * esc_url() was absent) and passes after the fix.
 	 *
-	 * Delete-the-fix test: remove esc_url() from the edit href on line 1204 of
+	 * Delete-the-fix test: remove esc_url() from the edit href in get_inner_information() in
 	 * modules/calendar/calendar.php and the assertStringContainsString below
 	 * fails because the raw & survives into the output instead of being encoded
 	 * as &#038;.
@@ -99,7 +99,7 @@ class CalendarEscapingTest extends TestCase {
 	 * a permalink containing & produces invalid HTML. The post_link filter lets us
 	 * inject such a URL and verify it gets encoded as &#038;.
 	 *
-	 * Delete-the-fix test: remove esc_url() from the view href on line 1213 of
+	 * Delete-the-fix test: remove esc_url() from the view href in get_inner_information() in
 	 * modules/calendar/calendar.php and the assertStringContainsString below fails.
 	 */
 	public function test_calendar_view_link_href_is_url_escaped() {
