@@ -1956,6 +1956,12 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 		 * @return string Modified preview link.
 		 */
 		public function fix_preview_link_part_three( $preview_link, $query_args ) {
+			// Nothing to remove. Most preview links (list tables, the calendar) have no nonce, and
+			// looking up the autosave would otherwise run a query for every post in the list.
+			if ( false === strpos( $preview_link, 'preview_nonce=' ) ) {
+				return $preview_link;
+			}
+
 			$autosave = wp_get_post_autosave( $query_args->ID, get_current_user_id() );
 			if ( $autosave ) {
 				foreach ( array_intersect( array_keys( _wp_post_revision_fields( $query_args ) ), array_keys( _wp_post_revision_fields( $autosave ) ) ) as $field ) {
