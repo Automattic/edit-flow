@@ -282,7 +282,7 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 						<span class="ef-myposts-timestamp">
 						<?php
 						/* translators: 1: date, 2: time */
-						echo esc_html( sprintf( __( 'This post was last updated on %1$s at %2$s', 'edit-flow' ), get_the_time( get_option( 'date_format' ), $post ), get_the_time( get_option( 'time_format' ), $post ) ) );
+						echo esc_html( sprintf( __( 'This post was last updated on %1$s at %2$s', 'edit-flow' ), get_the_modified_time( get_option( 'date_format' ), $post ), get_the_modified_time( get_option( 'time_format' ), $post ) ) );
 						?>
 						</span>
 					</li>
