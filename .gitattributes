@@ -39,6 +39,7 @@ package-lock.json export-ignore
 CHANGELOG.md export-ignore
 CONTRIBUTING.md export-ignore
 AGENTS.md export-ignore
+/docs/ export-ignore
 
 # Test configuration
 phpunit.xml.dist export-ignore

@@ -40,6 +40,7 @@ package-lock.json
 CHANGELOG.md
 CONTRIBUTING.md
 AGENTS.md
+/docs/
 
 # Test configuration
 phpunit.xml.dist
