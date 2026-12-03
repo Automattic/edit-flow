@@ -248,4 +248,36 @@ class StatusMigrationTest extends TestCase {
 		$this->assertSame( 0, (int) ( wp_count_posts( 'post' )->pitch ?? 0 ) );
 	}
 
+	/**
+	 * Migrating posts between statuses clears only what changed. Flushing the whole object
+	 * cache would empty it for the entire site.
+	 */
+	public function test_handle_migrate_status_does_not_flush_object_cache() {
+		$post_id = $this->factory()->post->create( array( 'post_status' => 'pitch' ) );
+		wp_cache_set( 'unrelated', 'still here', 'ef_test' );
+
+		$_POST['action']       = 'migrate';
+		$_GET['page']          = $this->custom_status->module->settings_slug;
+		$_POST['migrate_from'] = 'pitch';
+		$_POST['migrate_to']   = 'draft';
+		$_POST['_wpnonce']     = wp_create_nonce( 'custom-status-migrate-nonce' );
+
+		// The handler exits after redirecting, so unwind it from the filter instead.
+		// phpcs:ignore WordPressVIPMinimum.Hooks.AlwaysReturnInFilter.MissingReturnStatement, WordPressVIPMinimum.Hooks.AlwaysReturnInFilter.TerminatingInsteadOfReturn -- Intentionally throws to unwind the handler before its exit.
+		$intercept = function ( $location ) {
+			throw new \RuntimeException( $location );
+		};
+		add_filter( 'wp_redirect', $intercept );
+		try {
+			$this->custom_status->handle_migrate_status();
+			$this->fail( 'The handler should redirect.' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertStringContainsString( 'status-migrated', $e->getMessage() );
+		} finally {
+			remove_filter( 'wp_redirect', $intercept );
+		}
+
+		$this->assertSame( 'still here', wp_cache_get( 'unrelated', 'ef_test' ), 'Unrelated cache entries should survive.' );
+		$this->assertSame( 'draft', get_post( $post_id )->post_status );
+	}
 }

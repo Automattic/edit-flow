@@ -186,7 +186,7 @@ class EF_Custom_Status_CLI extends WP_CLI_Command {
 		global $wpdb;
 
 		if ( ! empty( $post_type ) ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Bulk update for CLI migration command.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Bulk update for CLI migration command; caches are cleared below.
 			$result = $wpdb->query(
 				$wpdb->prepare(
 					"UPDATE {$wpdb->posts} SET post_status = %s WHERE post_status = %s AND post_type = %s",
@@ -196,7 +196,7 @@ class EF_Custom_Status_CLI extends WP_CLI_Command {
 				)
 			);
 		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Bulk update for CLI migration command.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Bulk update for CLI migration command; caches are cleared below.
 			$result = $wpdb->query(
 				$wpdb->prepare(
 					"UPDATE {$wpdb->posts} SET post_status = %s WHERE post_status = %s",
@@ -206,9 +206,8 @@ class EF_Custom_Status_CLI extends WP_CLI_Command {
 			);
 		}
 
-		// Clear caches.
-		wp_cache_flush();
-		clean_post_cache( $posts );
+		// Clear the caches of the moved posts, rather than the whole object cache.
+		$custom_status_module->clean_caches_after_status_change( $posts );
 
 		WP_CLI::success( sprintf( "Migrated %d post(s) from '%s' to '%s'.", $count, $from_status, $to_status ) );
 	}

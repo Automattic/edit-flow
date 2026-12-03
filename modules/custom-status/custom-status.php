@@ -1261,10 +1261,8 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			}
 
 			// Perform the migration.
+			// This also clears the caches of the moved posts.
 			$this->reassign_post_status( $from_status, $to_status );
-
-			// Clear caches.
-			wp_cache_flush();
 
 			$redirect_url = $this->get_link(
 				[
