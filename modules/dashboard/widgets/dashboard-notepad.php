@@ -34,7 +34,20 @@ class EF_Dashboard_Notepad_Widget {
 	 */
 	public function init() {
 
-		// Filtered before registration, because the post type's capabilities are built from it.
+		/**
+		 * Filters the capability needed to write the shared dashboard notepad.
+		 *
+		 * Users who can see dashboard widgets but lack this capability see the note
+		 * read-only. Filtered before registration, because the post type's
+		 * capabilities are built from it.
+		 *
+		 * @since 0.8
+		 * @since 0.11.2 Every capability of the `dashboard-note` post type resolves to
+		 *               the returned value, and the widget shows only notes whose
+		 *               author holds it.
+		 *
+		 * @param string $edit_cap Capability name. Default 'edit_others_posts'.
+		 */
 		$this->edit_cap = apply_filters( 'ef_dashboard_notepad_edit_cap', $this->edit_cap );
 
 		register_post_type( self::notepad_post_type, array(

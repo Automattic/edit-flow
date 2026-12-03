@@ -101,8 +101,18 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 		 */
 		public function init() {
 
-			// Allow users to use a different user capability for managing user groups.
-			// Filtered before registering the taxonomy, as its capabilities depend on it.
+			/**
+			 * Filters the capability a user needs to manage user groups.
+			 *
+			 * Applied once per request when the module starts on `init`, before the
+			 * user group taxonomy is registered, as its capabilities depend on it. If no
+			 * role has the capability, nobody can manage user groups.
+			 *
+			 * @since 0.7.1
+			 * @since 0.11.2 Applied before the taxonomy is registered, and used for all of its term capabilities.
+			 *
+			 * @param string $manage_usergroups_cap Capability name. Default 'edit_usergroups'.
+			 */
 			$this->manage_usergroups_cap = apply_filters( 'ef_manage_usergroups_cap', $this->manage_usergroups_cap );
 
 			// Register the objects where we'll be storing data and relationships.
@@ -967,6 +977,20 @@ if ( ! class_exists( 'EF_User_Groups' ) ) {
 				} ) );
 			}
 
+			/**
+			 * Filters a user group each time it is loaded.
+			 *
+			 * Doesn't run when the group doesn't exist. Changes to `user_ids` change who is
+			 * treated as a member, including for notifications, and can be saved to the
+			 * database when the group is next updated.
+			 *
+			 * @since 0.8.3
+			 * @since 0.11.2 Only the description and user IDs are read from the stored data, and
+			 *               `user_ids` only holds positive integers.
+			 *
+			 * @param WP_Term $usergroup The group's term, with `description` replaced by the decoded description
+			 *                           and a `user_ids` property holding the members' user IDs as integers.
+			 */
 			$usergroup = apply_filters( 'ef_usergroup_object', $usergroup );
 
 			return $usergroup;

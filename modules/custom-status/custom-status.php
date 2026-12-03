@@ -390,6 +390,22 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				true
 			);
 
+			/**
+			 * Filters the custom statuses offered in the status dropdown.
+			 *
+			 * Runs in the block editor when its scripts load, and in the classic editor and
+			 * on the Posts screen when the admin page header prints. It only changes what the
+			 * dropdown offers; the list isn't checked when a post is saved. The block editor
+			 * uses each status's 'name' and 'slug'; the classic editor also uses 'description'.
+			 * Keys don't matter, as the array is re-indexed.
+			 *
+			 * @since 0.6
+			 * @since 0.11.2 Terms whose slug matches a core WordPress status are left out of the default list.
+			 *
+			 * @param object[]     $custom_statuses Status term objects in their saved order. Default every custom status.
+			 * @param WP_Post|null $post            The post being edited. On the Posts screen, whichever post
+			 *                                      WordPress set up first for the list, or null.
+			 */
 			$custom_statuses = apply_filters( 'ef_custom_status_list', $this->get_custom_statuses(), $post );
 
 			wp_localize_script( 'edit-flow-block-custom-status-script', 'EditFlowCustomStatuses', array_values( $custom_statuses ) );
@@ -500,6 +516,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 					}
 				}
 
+				/** This filter is documented in modules/custom-status/custom-status.php */
 				$custom_statuses = apply_filters( 'ef_custom_status_list', $custom_statuses, $post );
 
 				// All right, we want to set up the JS var which contains all custom statuses.
@@ -1993,14 +2010,17 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			}
 
 			/**
-			 * Filters the slug synthesised in memory for template selection while
-			 * previewing a custom-status post. Return an empty string to leave the
-			 * slug empty and disable this behaviour for the post.
+			 * Filters the slug set in memory on a custom-status post so templates can find it.
+			 *
+			 * Custom statuses leave a post's slug empty until it's published, so slug-based
+			 * templates such as page-{slug}.php aren't picked when the post is viewed. The
+			 * slug is set for this request only and is never saved. Return an empty string
+			 * to leave the slug empty and disable this behavior for the post.
 			 *
 			 * @since 0.11.0
 			 *
-			 * @param string  $post_name Slug derived from the post title.
-			 * @param WP_Post $post      The post being previewed.
+			 * @param string  $post_name The slug to use. Default the post title run through sanitize_title().
+			 * @param WP_Post $post      The post being viewed.
 			 */
 			$post_name = apply_filters( 'ef_preview_template_post_name', sanitize_title( $post->post_title ), $post );
 

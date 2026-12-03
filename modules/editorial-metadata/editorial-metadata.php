@@ -319,7 +319,16 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 								break;
 						}
 					}
-					// Allow users to filter out rules if there's something wonky.
+					/**
+					 * Filters the CSS used to size Editorial Metadata columns on the Posts screen.
+					 *
+					 * Only runs when at least one field is set to show on the Posts screen. HTML
+					 * tags are stripped from selectors and declarations before they're printed.
+					 *
+					 * @since 0.7
+					 *
+					 * @param array $css_rules CSS selectors mapped to arrays of declarations.
+					 */
 					$css_rules = apply_filters( 'ef_editorial_metadata_manage_posts_css_rules', $css_rules );
 
 					$css_lines = array();
@@ -653,6 +662,19 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 								'name'            => $postmeta_key,
 								'selected'        => $current_metadata,
 							);
+							/**
+							 * Filters the arguments for the user dropdown shown for each User field.
+							 *
+							 * No field object is passed, so check `$user_dropdown_args['name']`, the
+							 * field's meta key, to change one field only. Keep 'name' unchanged, or the
+							 * value won't be saved from the classic editor.
+							 *
+							 * @since 0.8
+							 *
+							 * @param array $user_dropdown_args Arguments for wp_dropdown_users(). Default 'show_option_all',
+							 *                                  'name' set to the field's meta key, and 'selected' set to
+							 *                                  the current value.
+							 */
 							$user_dropdown_args = apply_filters( 'ef_editorial_metadata_user_dropdown_args', $user_dropdown_args );
 							wp_dropdown_users( $user_dropdown_args );
 							break;
@@ -739,6 +761,21 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 					update_post_meta( $post_id, $key, $new_metadata );
 				}
 
+				/**
+				 * Fires for each field when the Editorial Metadata box is submitted with a post.
+				 *
+				 * Fires for every field, whether or not its value changed, after the value has
+				 * been saved or deleted. It doesn't fire when values are written another way,
+				 * such as through the REST API, update_post_meta() or WP-CLI.
+				 *
+				 * @since 0.8
+				 *
+				 * @param string $key          The field's meta key, for example '_ef_editorial_meta_date_first-draft-date'.
+				 * @param string $new_metadata The value saved, as a string. When the field was cleared and its
+				 *                             meta deleted, the submitted empty value.
+				 * @param int    $post_id      The post's ID.
+				 * @param string $type         The field type.
+				 */
 				do_action( 'ef_editorial_metadata_field_updated', $key, $new_metadata, $post_id, $type );
 			}
 		}
@@ -814,6 +851,17 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				return $this->editorial_metadata_terms_cache[ $arg_hash ];
 			}
 
+			/**
+			 * Filters the order in which the Editorial Metadata fields are fetched.
+			 *
+			 * Fields are then sorted by their saved position, so this order only affects
+			 * fields with no position, or with the same position as another field. The
+			 * field list is cached for the rest of the request.
+			 *
+			 * @since 0.6
+			 *
+			 * @param string $orderby The 'orderby' value for get_terms(). Default 'name'.
+			 */
 			$terms = get_terms( array(
 				'taxonomy'   => self::metadata_taxonomy,
 				'orderby'    => apply_filters( 'ef_editorial_metadata_term_order', 'name' ),
