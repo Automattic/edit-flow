@@ -39,6 +39,7 @@ package-lock.json
 # Documentation (not needed in plugin distribution)
 CHANGELOG.md
 CONTRIBUTING.md
+AGENTS.md
 
 # Test configuration
 phpunit.xml.dist
