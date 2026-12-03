@@ -18,25 +18,30 @@ Edit Flow empowers you to collaborate with your editorial team inside WordPress.
 
 * [Calendar](http://editflow.org/features/calendar/) - A convenient month-by-month look at your content.
 * [Custom Statuses](http://editflow.org/features/custom-statuses/) - Define the key stages to your workflow.
+* Dashboard Widgets - Track your content from the WordPress dashboard, and share notes with your team.
 * [Editorial Comments](http://editflow.org/features/editorial-comments/) - Threaded commenting in the admin for private discussion between writers and editors.
 * [Editorial Metadata](http://editflow.org/features/editorial-metadata/) - Keep track of the important details.
 * [Notifications](http://editflow.org/features/notifications/) - Receive timely updates on the content you're following.
 * [Story Budget](http://editflow.org/features/story-budget/) - View your upcoming content budget.
 * [User Groups](http://editflow.org/features/user-groups/) - Keep your users organized by department or function.
 
-More details for each feature, screenshots and documentation can be found on [our website](http://editflow.org/).
+Turn each module on or off under **Edit Flow** in the admin menu.
 
-We'd love to hear from you! For support questions, feedback and ideas, please use the [WordPress.org forums](https://wordpress.org/support/plugin/edit-flow/), which we look at often. If you'd like to contribute code, [we'd love to have you involved](http://editflow.org/contribute/).
+Developers can change how Edit Flow behaves with [recipes for common changes](https://github.com/Automattic/Edit-Flow/blob/main/docs/customizing.md), a full [list of hooks](https://github.com/Automattic/Edit-Flow/blob/main/docs/hooks.md), and [WP-CLI commands](https://github.com/Automattic/Edit-Flow/blob/main/docs/wp-cli.md) for managing custom statuses. The [documentation index](https://github.com/Automattic/Edit-Flow/blob/main/docs/README.md) lists every guide.
+
+We'd love to hear from you! For support questions, feedback and ideas, please use the [WordPress.org forums](https://wordpress.org/support/plugin/edit-flow/), which we look at often. If you'd like to contribute code, read the [contributing guide](https://github.com/Automattic/Edit-Flow/blob/main/CONTRIBUTING.md).
 
 ## Installation
 
-The easiest way to install this plugin is to go to Add New in the Plugins section of your blog admin and search for "Edit Flow." On the far right side of the search results, click "Install."
+The easiest way to install this plugin is to go to **Plugins → Add New Plugin** in your site's admin and search for "Edit Flow". Click **Install Now** on the Edit Flow card, then **Activate**.
 
 If the automatic process above fails, follow these simple steps to do a manual install:
 
 1. Extract the contents of the zip file into your `/wp-content/plugins/` directory
 2. Activate the plugin through the 'Plugins' menu in WordPress
 3. Write and enjoy the merits of a structured editorial workflow!
+
+Every module is on by default. Turn off the ones you don't need, and configure the rest, under **Edit Flow** in the admin menu.
 
 ## Frequently Asked Questions
 
@@ -46,7 +51,7 @@ Yep, in the sense that you can activate Edit Flow on each subsite. Edit Flow doe
 
 ### Edit Flow doesn't do X, Y, and Z. That makes me sad.
 
-All development happens on [GitHub](https://github.com/Automattic/Edit-Flow).
+Many changes need only a few lines of code: see the [recipes for customizing Edit Flow](https://github.com/Automattic/Edit-Flow/blob/main/docs/customizing.md). All development happens on [GitHub](https://github.com/Automattic/Edit-Flow).
 
 For support questions, feedback and ideas, please use the [WordPress.org forums](https://wordpress.org/support/plugin/edit-flow/), which we look at often. For everything else, say [hello@editflow.org](mailto:hello@editflow.org).
 
@@ -56,7 +61,7 @@ For support questions, feedback and ideas, please use the [WordPress.org forums]
 2. Custom statuses allow you to define the key stages of your workflow.
 3. Editorial comments allow for private discussion between writers and editors on a post-by-post basis.
 4. Keep track of the important details with editorial metadata.
-5. View all of your upcoming posts with the more traditional story budget view, and hit the print button to take it to your planning meeting.
+5. View all of your upcoming posts with the more traditional story budget view, and print it to take to your planning meeting.
 
 ## Changelog
 
