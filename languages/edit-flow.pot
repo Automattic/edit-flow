@@ -2,55 +2,58 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Edit Flow 0.11.1\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/edit-flow\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-08-18T15:29:19+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-03T20:52:32+00:00\n"
+"Project-Id-Version: Edit Flow 0.11.2\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/edit-flow\n"
 "X-Domain: edit-flow\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: edit_flow.php
+#: edit_flow.php:3
 #: modules/settings/settings.php:41
 msgid "Edit Flow"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: edit_flow.php
+#: edit_flow.php:4
 msgid "http://editflow.org/"
 msgstr ""
 
 #. Description of the plugin
-#: edit_flow.php
+#: edit_flow.php:5
 msgid "Remixing the WordPress admin for better editorial workflow options."
 msgstr ""
 
 #. Author of the plugin
-#: edit_flow.php
+#: edit_flow.php:6
 msgid "Daniel Bachhuber, Scott Bressler, Mohammad Jangda, Automattic, and others"
 msgstr ""
 
-#: common/php/class-module.php:117
+#: common/php/class-module.php:124
+msgctxt "post type singular name"
 msgid "Post"
 msgstr ""
 
-#: common/php/class-module.php:118
+#: common/php/class-module.php:125
+msgctxt "post type singular name"
 msgid "Page"
 msgstr ""
 
-#: common/php/class-module.php:222
-#: modules/custom-status/custom-status.php:189
+#: common/php/class-module.php:240
+#: modules/custom-status/custom-status.php:191
 #: modules/custom-status/views/configure.php:48
+msgctxt "post status"
 msgid "Draft"
 msgstr ""
 
-#: common/php/class-module.php:228
-#: modules/custom-status/custom-status.php:197
+#: common/php/class-module.php:246
+#: modules/custom-status/custom-status.php:199
 #: modules/custom-status/views/configure.php:49
 msgid "Pending Review"
 msgstr ""
@@ -59,85 +62,92 @@ msgstr ""
 msgid "(no title)"
 msgstr ""
 
-#: edit_flow.php:28
+#: edit_flow.php:29
 msgid "Edit Flow requires PHP 7.4+. Please contact your host to update your PHP version."
 msgstr ""
 
-#: edit_flow.php:296
-#: modules/editorial-metadata/editorial-metadata.php:484
+#: edit_flow.php:304
+#: modules/editorial-metadata/editorial-metadata.php:566
 msgid "Configure"
 msgstr ""
 
-#: edit_flow.php:299
+#: edit_flow.php:307
 msgid "Settings updated."
 msgstr ""
 
-#: edit_flow.php:300
+#: edit_flow.php:308
 msgid "Please correct your form errors below and try again."
 msgstr ""
 
-#: edit_flow.php:301
-#: modules/settings/settings.php:131
-#: modules/settings/settings.php:450
-msgid "Cheatin’ uh?"
+#: edit_flow.php:309
+msgid "The link you followed has expired."
 msgstr ""
 
-#: edit_flow.php:302
+#: edit_flow.php:310
 msgid "You do not have necessary permissions to complete this action."
 msgstr ""
 
-#: edit_flow.php:303
-msgid "Post does not exist"
+#: edit_flow.php:311
+msgid "Post does not exist."
 msgstr ""
 
-#: edit_flow.php:447
+#: edit_flow.php:462
 msgid "All"
 msgstr ""
 
-#: edit_flow.php:448
+#: edit_flow.php:463
+msgctxt "list filter"
 msgid "Selected"
 msgstr ""
 
-#: modules/calendar/calendar.php:108
-#: modules/calendar/calendar.php:251
-#: modules/calendar/calendar.php:878
+#: edit_flow.php:464
+msgid "Search…"
+msgstr ""
+
+#: modules/calendar/calendar.php:115
+#: modules/calendar/calendar.php:297
+#: modules/calendar/calendar.php:1098
 msgid "Calendar"
 msgstr ""
 
 #. translators: %s: URL to the calendar page
-#: modules/calendar/calendar.php:110
+#: modules/calendar/calendar.php:117
 #, php-format
 msgid "View upcoming content in a <a href=\"%s\">customizable calendar</a>."
 msgstr ""
 
-#: modules/calendar/calendar.php:111
+#: modules/calendar/calendar.php:118
 msgid "Edit Flow’s calendar lets you see your posts over a customizable date range. Filter by status or click on the post title to see its details. Drag and drop posts between days to change their publication date."
 msgstr ""
 
-#: modules/calendar/calendar.php:127
+#: modules/calendar/calendar.php:134
 msgid "Post date updated."
 msgstr ""
 
-#: modules/calendar/calendar.php:128
+#: modules/calendar/calendar.php:135
 msgid "There was an error updating the post. Please try again."
 msgstr ""
 
 #. translators: %s: URL to the published post
-#: modules/calendar/calendar.php:130
+#: modules/calendar/calendar.php:137
 #, php-format
 msgid "Updating the post date dynamically doesn't work for published content. Please <a href='%s'>edit the post</a>."
 msgstr ""
 
-#: modules/calendar/calendar.php:131
+#: modules/calendar/calendar.php:138
 msgid "Your iCal feed URL has been regenerated. Re-copy it from Screen Options on the Calendar."
 msgstr ""
 
-#: modules/calendar/calendar.php:134
-#: modules/calendar/calendar.php:388
+#: modules/calendar/calendar.php:139
+msgid "The iCal feed URLs of all users on this site have been regenerated. Each user can re-copy theirs from Screen Options on the Calendar."
+msgstr ""
+
+#: modules/calendar/calendar.php:142
+#: modules/calendar/calendar.php:506
 msgid "Calendar Options"
 msgstr ""
 
-#: modules/calendar/calendar.php:137
+#: modules/calendar/calendar.php:145
 #: modules/custom-status/custom-status.php:83
 #: modules/editorial-comments/editorial-comments.php:48
 #: modules/editorial-metadata/editorial-metadata.php:89
@@ -146,240 +156,264 @@ msgstr ""
 msgid "Overview"
 msgstr ""
 
-#: modules/calendar/calendar.php:139
+#: modules/calendar/calendar.php:147
 msgid "<p>The calendar is a convenient week-by-week or month-by-month view into your content. Quickly see which stories are on track to being published on time, and which will need extra effort.</p>"
 msgstr ""
 
-#: modules/calendar/calendar.php:141
+#: modules/calendar/calendar.php:149
 msgid "<p><strong>For more information:</strong></p><p><a href=\"https://editflow.org/features/calendar/\">Calendar Documentation</a></p><p><a href=\"https://wordpress.org/support/plugin/edit-flow/\">Edit Flow Forum</a></p><p><a href=\"https://github.com/Automattic/Edit-Flow\">Edit Flow on GitHub</a></p>"
 msgstr ""
 
-#: modules/calendar/calendar.php:355
+#: modules/calendar/calendar.php:377
+msgid "Error saving metadata."
+msgstr ""
+
+#. translators: %s: error message
+#: modules/calendar/calendar.php:379
+#, php-format
+msgid "Error: %s"
+msgstr ""
+
+#: modules/calendar/calendar.php:408
 msgid "Subscribe in iCal or Google Calendar"
 msgstr ""
 
-#: modules/calendar/calendar.php:469
+#: modules/calendar/calendar.php:443
+msgid "Regenerate calendar feed secret"
+msgstr ""
+
+#: modules/calendar/calendar.php:587
 msgid "Missing new date."
 msgstr ""
 
-#: modules/calendar/calendar.php:475
+#: modules/calendar/calendar.php:593
 msgid "Something is wrong with the format for the new date."
 msgstr ""
 
 #. translators: %d: number of posts trashed
-#: modules/calendar/calendar.php:889
+#: modules/calendar/calendar.php:1114
 #, php-format
 msgid "%d post moved to the trash."
 msgid_plural "%d posts moved to the trash."
 msgstr[0] ""
 msgstr[1] ""
 
-#: modules/calendar/calendar.php:908
-#: modules/story-budget/story-budget.php:848
+#: modules/calendar/calendar.php:1133
+#: modules/story-budget/story-budget.php:1001
 msgid "Undo"
 msgstr ""
 
 #. translators: %d: number of posts restored
-#: modules/calendar/calendar.php:916
+#: modules/calendar/calendar.php:1141
 #, php-format
 msgid "%d post restored from the Trash."
 msgid_plural "%d posts restored from the Trash."
 msgstr[0] ""
 msgstr[1] ""
 
-#: modules/calendar/calendar.php:1036
+#: modules/calendar/calendar.php:1282
 #: modules/calendar/lib/react/calendar-date-change-buttons/index.js:100
 #: modules/calendar/lib/react/calendar-date-change-buttons/index.js:103
 msgid "Today"
 msgstr ""
 
-#. translators: %d = number of posts to show
-#: modules/calendar/calendar.php:1056
+#. translators: %s: number of posts to show
+#: modules/calendar/calendar.php:1328
 #, php-format
-msgid "Show %d more"
+msgid "Show %s more"
+msgid_plural "Show %s more"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: the post type's "Add New Post" label, 2: date
+#: modules/calendar/calendar.php:1338
+#, php-format
+msgid "%1$s on %2$s"
 msgstr ""
 
-#. translators: %1$s = post type name, %2$s = date
-#: modules/calendar/calendar.php:1066
-#, php-format
-msgid "Schedule a %1$s for %2$s"
+#: modules/calendar/calendar.php:1339
+#: modules/story-budget/story-budget.php:274
+msgid "Title"
 msgstr ""
 
-#. translators: %s = post type name
-#: modules/calendar/calendar.php:1068
-#, php-format
-msgctxt "post type name"
-msgid "%s Title"
+#: modules/calendar/calendar.php:1342
+msgctxt "button"
+msgid "Create"
 msgstr ""
 
-#. translators: %s = post type name
-#: modules/calendar/calendar.php:1071
-#, php-format
-msgctxt "post type name"
-msgid "Create %s"
-msgstr ""
-
-#. translators: %s = post type name
-#: modules/calendar/calendar.php:1072
-#, php-format
-msgctxt "post type name"
-msgid "Edit %s"
-msgstr ""
-
-#: modules/calendar/calendar.php:1193
+#: modules/calendar/calendar.php:1500
 msgid "None"
 msgstr ""
 
-#: modules/calendar/calendar.php:1204
+#: modules/calendar/calendar.php:1523
 msgid "Edit this item"
 msgstr ""
 
-#: modules/calendar/calendar.php:1204
-#: modules/custom-status/custom-status.php:356
-#: modules/custom-status/custom-status.php:2386
-#: modules/editorial-metadata/editorial-metadata.php:2033
-#: modules/story-budget/story-budget.php:801
-#: modules/user-groups/user-groups.php:1323
+#: modules/calendar/calendar.php:1523
+#: modules/custom-status/custom-status.php:369
+#: modules/custom-status/custom-status.php:2487
+#: modules/editorial-metadata/editorial-metadata.php:2168
+#: modules/story-budget/story-budget.php:926
+#: modules/user-groups/user-groups.php:1364
 msgid "Edit"
 msgstr ""
 
-#: modules/calendar/calendar.php:1206
+#: modules/calendar/calendar.php:1525
 msgid "Trash this item"
 msgstr ""
 
-#: modules/calendar/calendar.php:1206
-#: modules/custom-status/views/configure.php:52
-#: modules/story-budget/story-budget.php:804
+#: modules/calendar/calendar.php:1525
+#: modules/story-budget/story-budget.php:929
+msgctxt "verb"
 msgid "Trash"
 msgstr ""
 
 #. translators: %s: post title
-#: modules/calendar/calendar.php:1210
-#: modules/custom-status/custom-status.php:2197
-#: modules/story-budget/story-budget.php:813
+#: modules/calendar/calendar.php:1529
+#: modules/custom-status/custom-status.php:2300
+#: modules/story-budget/story-budget.php:938
 #, php-format
 msgid "Preview &#8220;%s&#8221;"
 msgstr ""
 
-#. translators: %s: post title
-#: modules/calendar/calendar.php:1210
-#: modules/custom-status/custom-status.php:2197
-#: modules/story-budget/story-budget.php:813
+#: modules/calendar/calendar.php:1529
+#: modules/custom-status/custom-status.php:2300
+#: modules/story-budget/story-budget.php:938
 msgid "Preview"
 msgstr ""
 
 #. translators: %s: post title
-#: modules/calendar/calendar.php:1213
-#: modules/story-budget/story-budget.php:810
+#: modules/calendar/calendar.php:1532
+#: modules/story-budget/story-budget.php:935
 #, php-format
 msgid "View &#8220;%s&#8221;"
 msgstr ""
 
-#. translators: %s: post title
-#: modules/calendar/calendar.php:1213
-#: modules/story-budget/story-budget.php:810
+#: modules/calendar/calendar.php:1532
+#: modules/story-budget/story-budget.php:935
 msgid "View"
 msgstr ""
 
 #. translators: %s: post title
-#: modules/calendar/calendar.php:1217
+#: modules/calendar/calendar.php:1536
 #, php-format
 msgid "Save &#8220;%s&#8221;"
 msgstr ""
 
-#. translators: %s: post title
-#: modules/calendar/calendar.php:1217
-#: modules/custom-status/custom-status.php:355
+#: modules/calendar/calendar.php:1536
+#: modules/custom-status/custom-status.php:368
+#: modules/custom-status/lib/custom-status-block.js:29
 msgid "Save"
 msgstr ""
 
-#: modules/calendar/calendar.php:1305
-#: modules/story-budget/story-budget.php:243
-#: modules/calendar/lib/react/calendar.react.js:79
+#: modules/calendar/calendar.php:1609
+#: modules/calendar/calendar.php:1610
+#: modules/calendar/calendar.php:1612
+#: modules/editorial-metadata/editorial-metadata.php:1181
+#: modules/editorial-metadata/editorial-metadata.php:1885
+#: modules/editorial-metadata/editorial-metadata.php:1975
+#: modules/editorial-metadata/editorial-metadata.php:2139
+msgid "No"
+msgstr ""
+
+#: modules/calendar/calendar.php:1610
+#: modules/calendar/calendar.php:1612
+#: modules/editorial-metadata/editorial-metadata.php:1179
+#: modules/editorial-metadata/editorial-metadata.php:1886
+#: modules/editorial-metadata/editorial-metadata.php:1976
+#: modules/editorial-metadata/editorial-metadata.php:2137
+msgid "Yes"
+msgstr ""
+
+#: modules/calendar/calendar.php:1642
+#: modules/story-budget/story-budget.php:276
+#: modules/calendar/lib/react/calendar.react.js:83
 msgid "Author"
 msgstr ""
 
-#: modules/calendar/calendar.php:1313
-#: modules/calendar/lib/react/calendar.react.js:109
+#: modules/calendar/calendar.php:1650
+#: modules/calendar/lib/react/calendar.react.js:113
 msgid "Post Type"
 msgstr ""
 
-#: modules/calendar/calendar.php:1326
-#: modules/custom-status/custom-status.php:510
-#: modules/dashboard/dashboard.php:182
+#: modules/calendar/calendar.php:1663
+#: modules/custom-status/custom-status.php:542
+#: modules/dashboard/dashboard.php:207
+msgctxt "post status"
 msgid "Scheduled"
 msgstr ""
 
-#: modules/calendar/calendar.php:1331
-#: modules/custom-status/custom-status.php:352
-#: modules/custom-status/custom-status.php:500
+#: modules/calendar/calendar.php:1668
+#: modules/custom-status/custom-status.php:364
+#: modules/custom-status/custom-status.php:532
 #: modules/custom-status/views/configure.php:50
+msgctxt "post status"
 msgid "Published"
 msgstr ""
 
 #. translators: %1$s = first date, %2$s = last date.
-#: modules/calendar/calendar.php:1588
+#: modules/calendar/calendar.php:1989
 #, php-format
 msgid "for %1$s through %2$s"
 msgstr ""
 
-#: modules/calendar/calendar.php:1633
+#: modules/calendar/calendar.php:2034
 msgid "Post types to show"
 msgstr ""
 
-#: modules/calendar/calendar.php:1634
+#: modules/calendar/calendar.php:2035
 msgid "Post type to create directly from calendar"
 msgstr ""
 
-#: modules/calendar/calendar.php:1635
+#: modules/calendar/calendar.php:2036
 msgid "Subscription in iCal or Google Calendar"
 msgstr ""
 
-#: modules/calendar/calendar.php:1671
-#: modules/custom-status/custom-status.php:1402
-#: modules/dashboard/dashboard.php:276
-#: modules/dashboard/dashboard.php:296
-#: modules/dashboard/dashboard.php:324
-#: modules/notifications/notifications.php:1522
-#: modules/notifications/notifications.php:1541
+#: modules/calendar/calendar.php:2072
+#: modules/custom-status/custom-status.php:1496
+#: modules/dashboard/dashboard.php:318
+#: modules/dashboard/dashboard.php:338
+#: modules/dashboard/dashboard.php:366
+#: modules/notifications/notifications.php:1858
+#: modules/notifications/notifications.php:1877
 msgid "Disabled"
 msgstr ""
 
-#: modules/calendar/calendar.php:1672
-#: modules/custom-status/custom-status.php:1403
-#: modules/dashboard/dashboard.php:277
-#: modules/dashboard/dashboard.php:297
-#: modules/dashboard/dashboard.php:325
-#: modules/notifications/notifications.php:1523
-#: modules/notifications/notifications.php:1542
+#: modules/calendar/calendar.php:2073
+#: modules/custom-status/custom-status.php:1497
+#: modules/dashboard/dashboard.php:319
+#: modules/dashboard/dashboard.php:339
+#: modules/dashboard/dashboard.php:367
+#: modules/notifications/notifications.php:1859
+#: modules/notifications/notifications.php:1878
 msgid "Enabled"
 msgstr ""
 
-#: modules/calendar/calendar.php:1685
-msgid "Regenerate calendar feed secret"
+#: modules/calendar/calendar.php:2088
+msgid "Regenerate calendar feed secrets for all users"
 msgstr ""
 
-#: modules/calendar/calendar.php:1751
+#: modules/calendar/calendar.php:2154
 msgid "No date supplied."
 msgstr ""
 
-#: modules/calendar/calendar.php:1756
+#: modules/calendar/calendar.php:2159
 msgid "Please change Quick Create to use a post type viewable on the calendar."
 msgstr ""
 
-#: modules/calendar/calendar.php:1763
+#: modules/calendar/calendar.php:2166
 msgid "Untitled"
 msgstr ""
 
-#: modules/calendar/calendar.php:1797
+#: modules/calendar/calendar.php:2201
 msgid "Post could not be created"
 msgstr ""
 
-#: modules/calendar/calendar.php:1929
+#: modules/calendar/calendar.php:2355
 msgid "Invalid metadata type"
 msgstr ""
 
-#: modules/calendar/calendar.php:1938
+#: modules/calendar/calendar.php:2364
 msgid "Metadata could not be updated."
 msgstr ""
 
@@ -394,7 +428,7 @@ msgid "Create custom post statuses to define the stages of your workflow."
 msgstr ""
 
 #: modules/custom-status/custom-status.php:55
-msgid "Create your own post statuses to add structure your publishing workflow. You can change existing or add new ones anytime, and drag and drop to change their order."
+msgid "Create your own post statuses to add structure to your publishing workflow. You can change existing or add new ones anytime, and drag and drop to change their order."
 msgstr ""
 
 #: modules/custom-status/custom-status.php:70
@@ -437,275 +471,280 @@ msgstr ""
 msgid "<p><strong>For more information:</strong></p><p><a href=\"https://editflow.org/features/custom-statuses/\">Custom Status Documentation</a></p><p><a href=\"https://wordpress.org/support/plugin/edit-flow/\">Edit Flow Forum</a></p><p><a href=\"https://github.com/Automattic/Edit-Flow\">Edit Flow on GitHub</a></p>"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:165
+#: modules/custom-status/custom-status.php:167
 msgid "Pitch"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:168
+#: modules/custom-status/custom-status.php:170
 msgid "Idea proposed; waiting for acceptance."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:173
+#: modules/custom-status/custom-status.php:175
 msgid "Assigned"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:176
+#: modules/custom-status/custom-status.php:178
 msgid "Post idea assigned to writer."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:181
+#: modules/custom-status/custom-status.php:183
 msgid "In Progress"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:184
+#: modules/custom-status/custom-status.php:186
 msgid "Writer is working on the post."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:192
+#: modules/custom-status/custom-status.php:194
 msgid "Post is a draft; not ready for review or publication."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:200
+#: modules/custom-status/custom-status.php:202
 msgid "Post needs to be reviewed by an editor."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:343
+#: modules/custom-status/custom-status.php:355
 msgid "Are you sure you want to delete the post status? All posts with this status will be assigned to the default status."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:351
+#: modules/custom-status/custom-status.php:363
 msgid "&mdash; No Change &mdash;"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:353
+#: modules/custom-status/custom-status.php:365
 #: modules/custom-status/views/configure.php:51
+msgctxt "post status"
 msgid "Private"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:354
-msgid "Save as"
+#. translators: %s: post status name
+#: modules/custom-status/custom-status.php:367
+#, php-format
+msgid "Save as %s"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:357
+#: modules/custom-status/custom-status.php:370
 msgid "OK"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:358
-#: modules/custom-status/custom-status.php:2462
+#: modules/custom-status/custom-status.php:371
+#: modules/custom-status/custom-status.php:2563
 #: modules/custom-status/views/edit-status.php:50
 #: modules/editorial-comments/editorial-comments.php:208
-#: modules/editorial-metadata/editorial-metadata.php:1769
-#: modules/editorial-metadata/editorial-metadata.php:2079
-#: modules/user-groups/user-groups.php:668
-#: modules/user-groups/user-groups.php:1416
+#: modules/editorial-metadata/editorial-metadata.php:1901
+#: modules/editorial-metadata/editorial-metadata.php:2214
+#: modules/user-groups/user-groups.php:686
+#: modules/user-groups/user-groups.php:1454
 msgid "Cancel"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:423
+#: modules/custom-status/custom-status.php:454
 msgid "<strong>Note:</strong> Your browser does not support JavaScript or has JavaScript disabled. You will not be able to access or change the post status."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:505
+#: modules/custom-status/custom-status.php:537
 msgid "Privately Published"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:588
+#: modules/custom-status/custom-status.php:620
 msgid "Custom status doesn't exist."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:598
+#: modules/custom-status/custom-status.php:630
 msgid "Changing the name and slug of \"Draft\" is not allowed"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:653
+#: modules/custom-status/custom-status.php:685
 msgid "Cannot reassign to the status you want to delete"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:680
-msgid "Restricted status "
+#. translators: %s: status name
+#: modules/custom-status/custom-status.php:713
+#, php-format
+msgid "Restricted status (%s)"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:924
-#: modules/custom-status/custom-status.php:1008
-msgid "Please enter a name for the status"
+#: modules/custom-status/custom-status.php:1019
+#: modules/custom-status/custom-status.php:1103
+#: modules/custom-status/custom-status.php:1409
+msgid "Please enter a name for the status."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:928
-#: modules/custom-status/custom-status.php:1012
-#: modules/custom-status/custom-status.php:1321
+#: modules/custom-status/custom-status.php:1023
+#: modules/custom-status/custom-status.php:1107
+#: modules/custom-status/custom-status.php:1415
 msgid "Please enter a valid, non-numeric name for the status."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:932
-#: modules/custom-status/custom-status.php:1016
-#: modules/custom-status/custom-status.php:1327
+#: modules/custom-status/custom-status.php:1027
+#: modules/custom-status/custom-status.php:1111
+#: modules/custom-status/custom-status.php:1421
 msgid "Status name cannot exceed 20 characters. Please try a shorter name."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:936
-#: modules/custom-status/custom-status.php:1021
-#: modules/custom-status/custom-status.php:1346
+#: modules/custom-status/custom-status.php:1031
+#: modules/custom-status/custom-status.php:1116
+#: modules/custom-status/custom-status.php:1440
 msgid "Status name conflicts with existing term. Please choose another."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:940
-#: modules/custom-status/custom-status.php:1030
+#: modules/custom-status/custom-status.php:1035
+#: modules/custom-status/custom-status.php:1125
+#: modules/custom-status/custom-status.php:1427
 msgid "Status name is restricted. Please choose another name."
 msgstr ""
 
 #. translators: %s: error message
-#: modules/custom-status/custom-status.php:957
+#: modules/custom-status/custom-status.php:1052
 #, php-format
 msgid "Could not add status: %s"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1026
+#: modules/custom-status/custom-status.php:1121
 msgid "Status name conflicts with existing status. Please choose another."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1047
+#: modules/custom-status/custom-status.php:1142
 msgid "Error updating post status."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1075
-#: modules/custom-status/custom-status.php:1114
-#: modules/custom-status/custom-status.php:1164
+#: modules/custom-status/custom-status.php:1170
+#: modules/custom-status/custom-status.php:1209
+#: modules/custom-status/custom-status.php:1260
 msgid "Invalid nonce for submission."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1080
-#: modules/custom-status/custom-status.php:1119
+#: modules/custom-status/custom-status.php:1175
+#: modules/custom-status/custom-status.php:1214
 msgid "Sorry, you do not have permission to edit custom statuses."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1093
-msgid "Status doesn&#39;t exist."
-msgstr ""
-
-#: modules/custom-status/custom-status.php:1126
+#: modules/custom-status/custom-status.php:1188
+#: modules/custom-status/custom-status.php:1221
 msgid "Status does not exist."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1131
+#: modules/custom-status/custom-status.php:1226
 msgid "Cannot delete default status."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1136
-msgid "Could not delete the status: "
+#. translators: %s: error message
+#: modules/custom-status/custom-status.php:1232
+#, php-format
+msgid "Could not delete the status: %s"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1169
+#: modules/custom-status/custom-status.php:1265
 msgid "Sorry, you do not have permission to migrate posts."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1177
+#: modules/custom-status/custom-status.php:1273
 msgid "Please select both a source and target status."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1181
+#: modules/custom-status/custom-status.php:1277
 msgid "Source and target status cannot be the same."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1186
+#: modules/custom-status/custom-status.php:1282
 msgid "Please select a valid target status."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1272
-#: modules/editorial-metadata/editorial-metadata.php:1555
+#: modules/custom-status/custom-status.php:1366
+#: modules/editorial-metadata/editorial-metadata.php:1687
 msgid "Terms not set."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1315
-msgid "Please enter a name for the status."
-msgstr ""
-
-#: modules/custom-status/custom-status.php:1333
-msgid "Status name is restricted. Please chose another name."
-msgstr ""
-
-#: modules/custom-status/custom-status.php:1339
+#: modules/custom-status/custom-status.php:1433
 msgid "Status already exists. Please choose another name."
 msgstr ""
 
 #. translators: 1: the status's name
-#: modules/custom-status/custom-status.php:1367
+#: modules/custom-status/custom-status.php:1461
 #, php-format
 msgid "Could not update the status: <strong>%s</strong>"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1381
+#: modules/custom-status/custom-status.php:1475
 msgid "Use on these post types:"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:1382
+#: modules/custom-status/custom-status.php:1476
 msgid "Always show dropdown:"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:2272
+#: modules/custom-status/custom-status.php:2375
 msgid "No custom statuses found."
 msgstr ""
 
-#: modules/custom-status/custom-status.php:2287
-#: modules/editorial-metadata/editorial-metadata.php:1957
+#: modules/custom-status/custom-status.php:2390
+#: modules/editorial-metadata/editorial-metadata.php:2089
 msgid "Position"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:2288
-#: modules/custom-status/custom-status.php:2453
+#: modules/custom-status/custom-status.php:2391
+#: modules/custom-status/custom-status.php:2554
 #: modules/custom-status/views/configure.php:117
-#: modules/editorial-metadata/editorial-metadata.php:1723
-#: modules/editorial-metadata/editorial-metadata.php:1811
-#: modules/editorial-metadata/editorial-metadata.php:1958
-#: modules/editorial-metadata/editorial-metadata.php:2070
-#: modules/user-groups/user-groups.php:657
-#: modules/user-groups/user-groups.php:703
-#: modules/user-groups/user-groups.php:1284
-#: modules/user-groups/user-groups.php:1407
+#: modules/editorial-metadata/editorial-metadata.php:1855
+#: modules/editorial-metadata/editorial-metadata.php:1943
+#: modules/editorial-metadata/editorial-metadata.php:2090
+#: modules/editorial-metadata/editorial-metadata.php:2205
+#: modules/user-groups/user-groups.php:675
+#: modules/user-groups/user-groups.php:721
+#: modules/user-groups/user-groups.php:1322
+#: modules/user-groups/user-groups.php:1445
 msgid "Name"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:2289
-#: modules/custom-status/custom-status.php:2457
+#: modules/custom-status/custom-status.php:2392
+#: modules/custom-status/custom-status.php:2558
 #: modules/custom-status/views/configure.php:124
 #: modules/custom-status/views/edit-status.php:40
-#: modules/editorial-metadata/editorial-metadata.php:1735
-#: modules/editorial-metadata/editorial-metadata.php:1821
-#: modules/editorial-metadata/editorial-metadata.php:1960
-#: modules/editorial-metadata/editorial-metadata.php:2074
-#: modules/user-groups/user-groups.php:662
-#: modules/user-groups/user-groups.php:709
-#: modules/user-groups/user-groups.php:1285
-#: modules/user-groups/user-groups.php:1411
+#: modules/editorial-metadata/editorial-metadata.php:1867
+#: modules/editorial-metadata/editorial-metadata.php:1953
+#: modules/editorial-metadata/editorial-metadata.php:2092
+#: modules/editorial-metadata/editorial-metadata.php:2209
+#: modules/user-groups/user-groups.php:680
+#: modules/user-groups/user-groups.php:727
+#: modules/user-groups/user-groups.php:1323
+#: modules/user-groups/user-groups.php:1449
 msgid "Description"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:2375
+#. translators: 1: post type plural name, 2: status name
+#: modules/custom-status/custom-status.php:2434
+#, php-format
+msgid "See all %1$s saved as “%2$s”"
+msgstr ""
+
+#: modules/custom-status/custom-status.php:2476
+msgctxt "default post status"
 msgid "Default"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:2387
-#: modules/editorial-metadata/editorial-metadata.php:2034
-#: modules/user-groups/user-groups.php:1327
+#: modules/custom-status/custom-status.php:2488
+#: modules/editorial-metadata/editorial-metadata.php:2169
+#: modules/user-groups/user-groups.php:1365
 msgid "Quick&nbsp;Edit"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:2388
+#: modules/custom-status/custom-status.php:2492
 msgid "Make&nbsp;Default"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:2395
-#: modules/editorial-metadata/editorial-metadata.php:2046
-#: modules/user-groups/user-groups.php:1328
+#: modules/custom-status/custom-status.php:2499
+#: modules/editorial-metadata/editorial-metadata.php:2181
+#: modules/user-groups/user-groups.php:1369
 msgid "Delete"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:2451
-#: modules/editorial-metadata/editorial-metadata.php:2068
-#: modules/user-groups/user-groups.php:1405
+#: modules/custom-status/custom-status.php:2552
+#: modules/editorial-metadata/editorial-metadata.php:2203
+#: modules/user-groups/user-groups.php:1443
 msgid "Quick Edit"
 msgstr ""
 
-#: modules/custom-status/custom-status.php:2463
+#: modules/custom-status/custom-status.php:2564
 #: modules/custom-status/views/edit-status.php:49
 msgid "Update Status"
 msgstr ""
@@ -715,19 +754,24 @@ msgid "Deleting a post status will assign all posts to the default post status."
 msgstr ""
 
 #: modules/custom-status/views/configure.php:29
-#: modules/editorial-metadata/editorial-metadata.php:1780
-#: modules/user-groups/user-groups.php:688
+#: modules/editorial-metadata/editorial-metadata.php:1912
+#: modules/user-groups/user-groups.php:706
 msgid "Add New"
 msgstr ""
 
 #: modules/custom-status/views/configure.php:31
-#: modules/editorial-metadata/editorial-metadata.php:1789
-#: modules/user-groups/user-groups.php:690
+#: modules/editorial-metadata/editorial-metadata.php:1921
+#: modules/user-groups/user-groups.php:708
 msgid "Options"
 msgstr ""
 
 #: modules/custom-status/views/configure.php:33
 msgid "Migrate"
+msgstr ""
+
+#: modules/custom-status/views/configure.php:52
+msgctxt "post status"
+msgid "Trash"
 msgstr ""
 
 #: modules/custom-status/views/configure.php:56
@@ -783,8 +827,8 @@ msgid "Custom Status"
 msgstr ""
 
 #: modules/custom-status/views/edit-status.php:33
-#: modules/editorial-metadata/editorial-metadata.php:1728
-#: modules/editorial-metadata/editorial-metadata.php:1816
+#: modules/editorial-metadata/editorial-metadata.php:1860
+#: modules/editorial-metadata/editorial-metadata.php:1948
 msgid "Slug"
 msgstr ""
 
@@ -808,68 +852,70 @@ msgstr ""
 msgid "Widget Options"
 msgstr ""
 
-#: modules/dashboard/dashboard.php:131
-#: modules/dashboard/dashboard.php:266
+#: modules/dashboard/dashboard.php:143
+#: modules/dashboard/dashboard.php:308
 msgid "Notepad"
 msgstr ""
 
-#: modules/dashboard/dashboard.php:136
-#: modules/dashboard/dashboard.php:265
+#: modules/dashboard/dashboard.php:148
+#: modules/dashboard/dashboard.php:307
 msgid "Posts I'm Following"
 msgstr ""
 
 #. translators: %s is the post type name.
-#: modules/dashboard/dashboard.php:152
+#: modules/dashboard/dashboard.php:164
 #, php-format
 msgid "Unpublished Content: %s"
 msgstr ""
 
-#: modules/dashboard/dashboard.php:155
+#: modules/dashboard/dashboard.php:167
 msgid "Unpublished Content"
 msgstr ""
 
 #. translators: %s is the type of content
-#: modules/dashboard/dashboard.php:193
+#: modules/dashboard/dashboard.php:230
 #, php-format
 msgid "%s at a Glance"
 msgstr ""
 
-#: modules/dashboard/dashboard.php:219
+#: modules/dashboard/dashboard.php:256
 msgid "Edit Custom Statuses"
 msgstr ""
 
-#: modules/dashboard/dashboard.php:244
-#: modules/story-budget/story-budget.php:801
+#: modules/dashboard/dashboard.php:281
+#: modules/story-budget/story-budget.php:926
 msgid "Edit this post"
 msgstr ""
 
-#: modules/dashboard/dashboard.php:245
-msgid "This post was last updated on"
+#. translators: 1: date, 2: time
+#: modules/dashboard/dashboard.php:285
+#, php-format
+msgid "This post was last updated on %1$s at %2$s"
 msgstr ""
 
-#: modules/dashboard/dashboard.php:249
+#: modules/dashboard/dashboard.php:291
 msgid "Sorry! You're not subscribed to any posts!"
 msgstr ""
 
-#: modules/dashboard/dashboard.php:264
+#: modules/dashboard/dashboard.php:306
 msgid "Post Status Widget"
 msgstr ""
 
-#: modules/dashboard/dashboard.php:313
+#: modules/dashboard/dashboard.php:355
 msgid "The notifications module will need to be enabled for this widget to display."
 msgstr ""
 
-#: modules/dashboard/widgets/dashboard-notepad.php:39
+#: modules/dashboard/widgets/dashboard-notepad.php:55
 msgid "Dashboard Note"
 msgstr ""
 
 #. translators: %1$s is the author name, %2$s is the date the note was last updated.
-#: modules/dashboard/widgets/dashboard-notepad.php:102
+#: modules/dashboard/widgets/dashboard-notepad.php:151
 #, php-format
 msgid "%1$s last updated on %2$s"
 msgstr ""
 
-#: modules/dashboard/widgets/dashboard-notepad.php:117
+#: modules/dashboard/widgets/dashboard-notepad.php:166
 msgid "Update Note"
 msgstr ""
 
@@ -899,12 +945,12 @@ msgid "<p><strong>For more information:</strong></p><p><a href=\"https://editflo
 msgstr ""
 
 #: modules/editorial-comments/editorial-comments.php:101
-msgid "and"
+msgid "No one will be notified."
 msgstr ""
 
 #: modules/editorial-comments/editorial-comments.php:102
-#: modules/editorial-comments/editorial-comments.php:429
-msgid "No one will be notified."
+#: modules/editorial-comments/editorial-comments.php:457
+msgid "Please enter a comment."
 msgstr ""
 
 #: modules/editorial-comments/editorial-comments.php:173
@@ -923,55 +969,57 @@ msgstr ""
 msgid "Submit Response"
 msgstr ""
 
-#: modules/editorial-comments/editorial-comments.php:239
+#: modules/editorial-comments/editorial-comments.php:209
+msgid "Sending comment…"
+msgstr ""
+
+#: modules/editorial-comments/editorial-comments.php:251
 msgid "No users or groups were notified."
 msgstr ""
 
-#: modules/editorial-comments/editorial-comments.php:241
-#: modules/notifications/notifications.php:910
-msgid "Notified"
+#. translators: %s: list of notified users and groups
+#: modules/editorial-comments/editorial-comments.php:254
+#: modules/notifications/notifications.php:1103
+#, php-format
+msgid "Notified: %s"
 msgstr ""
 
-#: modules/editorial-comments/editorial-comments.php:273
+#: modules/editorial-comments/editorial-comments.php:355
 msgid "Reply to this comment"
 msgstr ""
 
-#: modules/editorial-comments/editorial-comments.php:273
+#: modules/editorial-comments/editorial-comments.php:355
 msgid "Reply"
 msgstr ""
 
 #. translators: 1: comment author name (or email link), 2: the date of the comment, 3: the time of the comment
-#: modules/editorial-comments/editorial-comments.php:314
+#: modules/editorial-comments/editorial-comments.php:397
 #, php-format
 msgid "<span class=\"comment-author\">%1$s</span><span class=\"meta\"> said on %2$s at %3$s</span>"
 msgstr ""
 
-#: modules/editorial-comments/editorial-comments.php:342
+#: modules/editorial-comments/editorial-comments.php:425
 msgid "Nonce check failed. Please ensure you're supposed to be adding editorial comments."
 msgstr ""
 
-#: modules/editorial-comments/editorial-comments.php:354
+#: modules/editorial-comments/editorial-comments.php:437
 msgid "Sorry, you don't have the privileges to add editorial comments. Please talk to your Administrator."
 msgstr ""
 
-#: modules/editorial-comments/editorial-comments.php:366
+#: modules/editorial-comments/editorial-comments.php:449
 msgid "The comment you are replying to is invalid."
 msgstr ""
 
-#: modules/editorial-comments/editorial-comments.php:374
-msgid "Please enter a comment."
-msgstr ""
-
-#: modules/editorial-comments/editorial-comments.php:456
+#: modules/editorial-comments/editorial-comments.php:562
 msgid "There was a problem of some sort. Try again or contact your administrator."
 msgstr ""
 
-#: modules/editorial-comments/editorial-comments.php:468
+#: modules/editorial-comments/editorial-comments.php:574
 msgid "Enable for these post types:"
 msgstr ""
 
 #: modules/editorial-metadata/editorial-metadata.php:65
-#: modules/editorial-metadata/editorial-metadata.php:463
+#: modules/editorial-metadata/editorial-metadata.php:545
 msgid "Editorial Metadata"
 msgstr ""
 
@@ -1075,260 +1123,246 @@ msgstr ""
 msgid "User"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:358
+#: modules/editorial-metadata/editorial-metadata.php:367
 msgctxt "taxonomy general name"
 msgid "Editorial Metadata"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:359
+#: modules/editorial-metadata/editorial-metadata.php:368
 msgctxt "taxonomy singular name"
 msgid "Editorial Metadata"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:360
+#: modules/editorial-metadata/editorial-metadata.php:369
 msgid "Search Editorial Metadata"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:361
+#: modules/editorial-metadata/editorial-metadata.php:370
 msgid "Popular Editorial Metadata"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:362
+#: modules/editorial-metadata/editorial-metadata.php:371
 msgid "All Editorial Metadata"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:363
+#: modules/editorial-metadata/editorial-metadata.php:372
 msgid "Edit Editorial Metadata"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:364
+#: modules/editorial-metadata/editorial-metadata.php:373
 msgid "Update Editorial Metadata"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:365
+#: modules/editorial-metadata/editorial-metadata.php:374
 msgid "Add New Editorial Metadata"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:366
+#: modules/editorial-metadata/editorial-metadata.php:375
 msgid "New Editorial Metadata"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:489
+#: modules/editorial-metadata/editorial-metadata.php:571
 msgid "No editorial metadata available."
 msgstr ""
 
 #. translators: 1: The link to add editorial metadata fields
-#: modules/editorial-metadata/editorial-metadata.php:492
+#: modules/editorial-metadata/editorial-metadata.php:574
 #, php-format
-msgid " <a href=\"%s\">Add fields to get started</a>."
+msgid "<a href=\"%s\">Add fields to get started</a>."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:494
-msgid " Encourage your site administrator to configure your editorial workflow by adding editorial metadata."
+#: modules/editorial-metadata/editorial-metadata.php:576
+msgid "Encourage your site administrator to configure your editorial workflow by adding editorial metadata."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:535
+#: modules/editorial-metadata/editorial-metadata.php:616
 msgid "Select date"
 msgstr ""
 
 #. translators: %s: the location entered in the editorial metadata field.
-#: modules/editorial-metadata/editorial-metadata.php:557
+#: modules/editorial-metadata/editorial-metadata.php:638
 #, php-format
 msgid "View “%s” on Google Maps"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:580
+#: modules/editorial-metadata/editorial-metadata.php:661
 msgid "-- Select a user --"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:592
+#: modules/editorial-metadata/editorial-metadata.php:686
 msgid "This editorial metadata type is not yet supported."
 msgstr ""
 
 #. translators: 1: date, 2: time
-#: modules/editorial-metadata/editorial-metadata.php:1033
-#: modules/notifications/notifications.php:1632
+#: modules/editorial-metadata/editorial-metadata.php:1165
+#: modules/notifications/notifications.php:1968
 #, php-format
 msgid "%1$s at %2$s"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1047
-#: modules/editorial-metadata/editorial-metadata.php:1754
-#: modules/editorial-metadata/editorial-metadata.php:1844
-#: modules/editorial-metadata/editorial-metadata.php:2002
-msgid "Yes"
-msgstr ""
-
-#: modules/editorial-metadata/editorial-metadata.php:1049
-#: modules/editorial-metadata/editorial-metadata.php:1753
-#: modules/editorial-metadata/editorial-metadata.php:1843
-#: modules/editorial-metadata/editorial-metadata.php:2004
-msgid "No"
-msgstr ""
-
-#: modules/editorial-metadata/editorial-metadata.php:1245
+#: modules/editorial-metadata/editorial-metadata.php:1377
 msgid "Please enter a name for the editorial metadata."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1249
+#: modules/editorial-metadata/editorial-metadata.php:1381
 msgid "Please enter a slug for the editorial metadata."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1252
+#: modules/editorial-metadata/editorial-metadata.php:1384
 msgid "Name conflicts with existing term. Please choose another."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1256
-#: modules/editorial-metadata/editorial-metadata.php:1360
-#: modules/editorial-metadata/editorial-metadata.php:1505
-#: modules/user-groups/user-groups.php:332
-#: modules/user-groups/user-groups.php:420
-#: modules/user-groups/user-groups.php:534
+#: modules/editorial-metadata/editorial-metadata.php:1388
+#: modules/editorial-metadata/editorial-metadata.php:1492
+#: modules/editorial-metadata/editorial-metadata.php:1637
+#: modules/user-groups/user-groups.php:350
+#: modules/user-groups/user-groups.php:438
+#: modules/user-groups/user-groups.php:552
 msgid "Name already in use. Please choose another."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1260
+#: modules/editorial-metadata/editorial-metadata.php:1392
 msgid "Slug already in use. Please choose another."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1265
-#: modules/editorial-metadata/editorial-metadata.php:1370
-#: modules/editorial-metadata/editorial-metadata.php:1491
+#: modules/editorial-metadata/editorial-metadata.php:1397
+#: modules/editorial-metadata/editorial-metadata.php:1502
+#: modules/editorial-metadata/editorial-metadata.php:1623
 msgid "Name cannot exceed 200 characters. Please try a shorter name."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1270
+#: modules/editorial-metadata/editorial-metadata.php:1402
 msgid "Please select a valid metadata type."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1294
+#: modules/editorial-metadata/editorial-metadata.php:1426
 msgid "Error adding term."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1344
-#: modules/editorial-metadata/editorial-metadata.php:1479
+#: modules/editorial-metadata/editorial-metadata.php:1476
+#: modules/editorial-metadata/editorial-metadata.php:1611
 msgid "Please enter a name for the editorial metadata"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1349
-#: modules/editorial-metadata/editorial-metadata.php:1485
+#: modules/editorial-metadata/editorial-metadata.php:1481
+#: modules/editorial-metadata/editorial-metadata.php:1617
 msgid "Please enter a valid, non-numeric name for the editorial metadata."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1354
-#: modules/editorial-metadata/editorial-metadata.php:1498
+#: modules/editorial-metadata/editorial-metadata.php:1486
+#: modules/editorial-metadata/editorial-metadata.php:1630
 msgid "Metadata name conflicts with existing term. Please choose another."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1365
+#: modules/editorial-metadata/editorial-metadata.php:1497
 msgid "Name conflicts with slug for another term. Please choose something else."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1392
-#: modules/editorial-metadata/editorial-metadata.php:1439
+#: modules/editorial-metadata/editorial-metadata.php:1524
+#: modules/editorial-metadata/editorial-metadata.php:1571
 msgid "Error updating term."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1512
-#: modules/user-groups/user-groups.php:336
-#: modules/user-groups/user-groups.php:425
-#: modules/user-groups/user-groups.php:540
+#: modules/editorial-metadata/editorial-metadata.php:1644
+#: modules/user-groups/user-groups.php:354
+#: modules/user-groups/user-groups.php:443
+#: modules/user-groups/user-groups.php:558
 msgid "Name conflicts with slug for another term. Please choose again."
 msgstr ""
 
-#. Translators: 1: the name of the term that could not be found
-#: modules/editorial-metadata/editorial-metadata.php:1532
+#. translators: %s: name of the term that could not be updated
+#: modules/editorial-metadata/editorial-metadata.php:1664
 #, php-format
 msgid "Could not update the term: <strong>%s</strong>"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1599
+#: modules/editorial-metadata/editorial-metadata.php:1731
 msgid "Error deleting term."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1620
-#: modules/user-groups/user-groups.php:575
+#: modules/editorial-metadata/editorial-metadata.php:1752
+#: modules/user-groups/user-groups.php:593
 msgid "Add to these post types:"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1670
+#: modules/editorial-metadata/editorial-metadata.php:1802
 msgid "Are you sure you want to delete this term? Any metadata for this term will remain but will not be visible unless this term is re-added."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1725
-#: modules/editorial-metadata/editorial-metadata.php:1813
+#: modules/editorial-metadata/editorial-metadata.php:1857
+#: modules/editorial-metadata/editorial-metadata.php:1945
 msgid "The name is for labeling the metadata field."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1731
+#: modules/editorial-metadata/editorial-metadata.php:1863
 msgid "The slug cannot be changed once the term has been created."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1738
-#: modules/editorial-metadata/editorial-metadata.php:1823
+#: modules/editorial-metadata/editorial-metadata.php:1870
+#: modules/editorial-metadata/editorial-metadata.php:1955
 msgid "The description can be used to communicate with your team about what the metadata is for."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1742
-#: modules/editorial-metadata/editorial-metadata.php:1826
+#: modules/editorial-metadata/editorial-metadata.php:1874
+#: modules/editorial-metadata/editorial-metadata.php:1958
 msgid "Type"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1745
+#: modules/editorial-metadata/editorial-metadata.php:1877
 msgid "The metadata type cannot be changed once created."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1749
-#: modules/editorial-metadata/editorial-metadata.php:1840
-#: modules/editorial-metadata/editorial-metadata.php:1961
+#: modules/editorial-metadata/editorial-metadata.php:1881
+#: modules/editorial-metadata/editorial-metadata.php:1972
+#: modules/editorial-metadata/editorial-metadata.php:2093
 msgid "Viewable"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1762
-#: modules/editorial-metadata/editorial-metadata.php:1853
-#: modules/editorial-metadata/editorial-metadata.php:2041
+#: modules/editorial-metadata/editorial-metadata.php:1894
+#: modules/editorial-metadata/editorial-metadata.php:1985
+#: modules/editorial-metadata/editorial-metadata.php:2176
 msgid "When viewable, metadata can be seen on views other than the edit post view (e.g. calendar, manage posts, story budget, etc.)"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1768
-#: modules/editorial-metadata/editorial-metadata.php:2080
+#: modules/editorial-metadata/editorial-metadata.php:1900
+#: modules/editorial-metadata/editorial-metadata.php:2215
 msgid "Update Metadata Term"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1818
+#: modules/editorial-metadata/editorial-metadata.php:1950
 msgid "The \"slug\" is the URL-friendly version of the name. It is usually all lowercase and contains only letters, numbers, and hyphens."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1837
+#: modules/editorial-metadata/editorial-metadata.php:1969
 msgid "Indicate the type of editorial metadata."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1857
+#: modules/editorial-metadata/editorial-metadata.php:1989
 msgid "Add New Metadata Term"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1946
+#: modules/editorial-metadata/editorial-metadata.php:2078
 msgid "No editorial metadata found."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:1959
+#: modules/editorial-metadata/editorial-metadata.php:2091
 msgid "Metadata Type"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:2036
+#: modules/editorial-metadata/editorial-metadata.php:2171
 msgid "Hidden metadata can only be viewed on the edit post view."
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:2039
+#: modules/editorial-metadata/editorial-metadata.php:2174
 msgid "Make Hidden"
 msgstr ""
 
-#: modules/editorial-metadata/editorial-metadata.php:2044
+#: modules/editorial-metadata/editorial-metadata.php:2179
 msgid "Make Viewable"
 msgstr ""
 
 #: modules/notifications/notifications.php:57
-#: modules/notifications/notifications.php:379
+#: modules/notifications/notifications.php:407
 msgid "Notifications"
 msgstr ""
 
@@ -1337,282 +1371,295 @@ msgid "Update your team of important changes to your content."
 msgstr ""
 
 #: modules/notifications/notifications.php:59
-msgid "With email notifications, you can keep everyone updated about what’s happening with a given content. Each status change or editorial comment sends out an email notification to users subscribed to a post. User groups can be used to manage who receives notifications on what. With webhook notifications, all notifications will also be sent to the specified webhook URL(i.e.: Slack incoming webhooks) but will ignore specific user or user groups subscription settings."
+msgid "With email notifications, you can keep everyone updated about what’s happening with your content. Each status change or editorial comment sends out an email notification to users subscribed to a post. User groups can be used to manage who receives notifications on what. With webhook notifications, all notifications will also be sent to the specified webhook URL (such as a Slack incoming webhook) but will ignore specific user or user groups subscription settings."
 msgstr ""
 
 #: modules/notifications/notifications.php:79
-msgid "<p>Notifications ensure you keep up to date with progress your most important content. Users can be subscribed to notifications on a post one by one or by selecting user groups.</p><p>When enabled, email notifications can be sent when a post changes status or an editorial comment is left by a writer or an editor.</p>"
+msgid "<p>Notifications ensure you keep up to date with the progress of your most important content. Users can be subscribed to notifications on a post one by one or by selecting user groups.</p><p>When enabled, email notifications can be sent when a post changes status or an editorial comment is left by a writer or an editor.</p>"
 msgstr ""
 
 #: modules/notifications/notifications.php:81
 msgid "<p><strong>For more information:</strong></p><p><a href=\"https://editflow.org/features/notifications/\">Notifications Documentation</a></p><p><a href=\"https://wordpress.org/support/plugin/edit-flow/\">Edit Flow Forum</a></p><p><a href=\"https://github.com/Automattic/Edit-Flow\">Edit Flow on GitHub</a></p>"
 msgstr ""
 
-#: modules/notifications/notifications.php:229
-#: modules/notifications/notifications.php:460
+#: modules/notifications/notifications.php:255
+#: modules/notifications/notifications.php:489
 msgid "No Access"
 msgstr ""
 
-#: modules/notifications/notifications.php:230
-#: modules/notifications/notifications.php:467
+#: modules/notifications/notifications.php:256
+#: modules/notifications/notifications.php:496
 msgid "No Email"
 msgstr ""
 
-#: modules/notifications/notifications.php:231
-#: modules/notifications/notifications.php:444
+#: modules/notifications/notifications.php:257
+#: modules/notifications/notifications.php:473
 msgid "Post Author"
 msgstr ""
 
-#: modules/notifications/notifications.php:232
-#: modules/notifications/notifications.php:449
+#: modules/notifications/notifications.php:258
+#: modules/notifications/notifications.php:478
 msgid "Auto-subscribed"
 msgstr ""
 
-#: modules/notifications/notifications.php:350
+#: modules/notifications/notifications.php:259
+msgid "There was an error. Please reload the page."
+msgstr ""
+
+#: modules/notifications/notifications.php:378
 msgid "Click to unfollow updates to this post"
 msgstr ""
 
-#: modules/notifications/notifications.php:351
+#: modules/notifications/notifications.php:379
 msgid "Following"
 msgstr ""
 
-#: modules/notifications/notifications.php:354
+#: modules/notifications/notifications.php:382
 msgid "Follow updates to this post"
 msgstr ""
 
-#: modules/notifications/notifications.php:355
+#: modules/notifications/notifications.php:383
 msgid "Follow"
 msgstr ""
 
-#: modules/notifications/notifications.php:394
+#: modules/notifications/notifications.php:422
 msgid "Select the users and user groups that should receive email notifications when the status of this post is updated or when an editorial comment is added."
 msgstr ""
 
-#: modules/notifications/notifications.php:396
-#: modules/user-groups/user-groups.php:640
+#: modules/notifications/notifications.php:424
+#: modules/user-groups/user-groups.php:658
 msgid "Users"
 msgstr ""
 
-#: modules/notifications/notifications.php:408
+#: modules/notifications/notifications.php:436
 #: modules/user-groups/user-groups.php:61
 msgid "User Groups"
 msgstr ""
 
-#: modules/notifications/notifications.php:480
+#: modules/notifications/notifications.php:509
 msgid "Nonce check failed. Please ensure you can add users or user groups to a post."
 msgstr ""
 
-#: modules/notifications/notifications.php:727
+#. translators: 1: user name, 2: post type, 3: post id, 4: edit link, 5: post title, 6: old status, 7: new status
+#: modules/notifications/notifications.php:821
+#, php-format
+msgid "*%1$s* changed the status of *%2$s #%3$s - <%4$s|%5$s>* from *%6$s* to *%7$s*"
+msgstr ""
+
+#: modules/notifications/notifications.php:854
 msgid "WordPress Scheduler"
 msgstr ""
 
-#. translators: 1: site name, 2: post type, 3. post title
-#: modules/notifications/notifications.php:758
-#, php-format
-msgid "[%1$s] New %2$s Created: \"%3$s\""
-msgstr ""
-
-#. translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email
-#: modules/notifications/notifications.php:760
-#, php-format
-msgid "A new %1$s (#%2$s \"%3$s\") was created by %4$s %5$s"
+#: modules/notifications/notifications.php:882
+msgctxt "post status"
+msgid "New"
 msgstr ""
 
 #. translators: 1: site name, 2: post type, 3. post title
-#: modules/notifications/notifications.php:763
+#: modules/notifications/notifications.php:884
 #, php-format
-msgid "[%1$s] %2$s Trashed: \"%3$s\""
+msgid "[%1$s] Created: \"%3$s\" (%2$s)"
 msgstr ""
 
-#. translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email
-#: modules/notifications/notifications.php:765
+#. translators: 1: post type, 2: post id, 3. post title, 4. user name
+#: modules/notifications/notifications.php:886
 #, php-format
-msgid "%1$s #%2$s \"%3$s\" was moved to the trash by %4$s %5$s"
-msgstr ""
-
-#. translators: 1: site name, 2: post type, 3. post title
-#: modules/notifications/notifications.php:768
-#, php-format
-msgid "[%1$s] %2$s Restored (from Trash): \"%3$s\""
-msgstr ""
-
-#. translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email
-#: modules/notifications/notifications.php:770
-#, php-format
-msgid "%1$s #%2$s \"%3$s\" was restored from trash by %4$s %5$s"
+msgid "\"%3$s\" (%1$s #%2$s) was created by %4$s"
 msgstr ""
 
 #. translators: 1: site name, 2: post type, 3. post title
-#: modules/notifications/notifications.php:773
+#: modules/notifications/notifications.php:889
 #, php-format
-msgid "[%1$s] %2$s Scheduled: \"%3$s\""
+msgid "[%1$s] Moved to the trash: \"%3$s\" (%2$s)"
 msgstr ""
 
-#. translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email 6. scheduled date
-#: modules/notifications/notifications.php:775
+#. translators: 1: post type, 2: post id, 3. post title, 4. user name
+#: modules/notifications/notifications.php:891
 #, php-format
-msgid "%1$s #%2$s \"%3$s\" was scheduled by %4$s %5$s.  It will be published on %6$s"
-msgstr ""
-
-#. translators: 1: site name, 2: post type, 3. post title
-#: modules/notifications/notifications.php:778
-#, php-format
-msgid "[%1$s] %2$s Published: \"%3$s\""
-msgstr ""
-
-#. translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email
-#: modules/notifications/notifications.php:780
-#, php-format
-msgid "%1$s #%2$s \"%3$s\" was published by %4$s %5$s"
+msgid "\"%3$s\" (%1$s #%2$s) was moved to the trash by %4$s"
 msgstr ""
 
 #. translators: 1: site name, 2: post type, 3. post title
-#: modules/notifications/notifications.php:783
+#: modules/notifications/notifications.php:894
 #, php-format
-msgid "[%1$s] %2$s Unpublished: \"%3$s\""
+msgid "[%1$s] Restored from the trash: \"%3$s\" (%2$s)"
 msgstr ""
 
-#. translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email
-#: modules/notifications/notifications.php:785
+#. translators: 1: post type, 2: post id, 3. post title, 4. user name
+#: modules/notifications/notifications.php:896
 #, php-format
-msgid "%1$s #%2$s \"%3$s\" was unpublished by %4$s %5$s"
+msgid "\"%3$s\" (%1$s #%2$s) was restored from the trash by %4$s"
 msgstr ""
 
 #. translators: 1: site name, 2: post type, 3. post title
-#: modules/notifications/notifications.php:788
+#: modules/notifications/notifications.php:899
 #, php-format
-msgid "[%1$s] %2$s Status Changed for \"%3$s\""
+msgid "[%1$s] Scheduled: \"%3$s\" (%2$s)"
 msgstr ""
 
-#. translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. user email
-#: modules/notifications/notifications.php:790
+#. translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. scheduled date
+#: modules/notifications/notifications.php:901
 #, php-format
-msgid "Status was changed for %1$s #%2$s \"%3$s\" by %4$s %5$s"
+msgid "\"%3$s\" (%1$s #%2$s) was scheduled by %4$s. It will be published on %5$s."
+msgstr ""
+
+#. translators: 1: site name, 2: post type, 3. post title
+#: modules/notifications/notifications.php:904
+#, php-format
+msgid "[%1$s] Published: \"%3$s\" (%2$s)"
+msgstr ""
+
+#. translators: 1: post type, 2: post id, 3. post title, 4. user name
+#: modules/notifications/notifications.php:906
+#, php-format
+msgid "\"%3$s\" (%1$s #%2$s) was published by %4$s"
+msgstr ""
+
+#. translators: 1: site name, 2: post type, 3. post title
+#: modules/notifications/notifications.php:909
+#, php-format
+msgid "[%1$s] Unpublished: \"%3$s\" (%2$s)"
+msgstr ""
+
+#. translators: 1: post type, 2: post id, 3. post title, 4. user name
+#: modules/notifications/notifications.php:911
+#, php-format
+msgid "\"%3$s\" (%1$s #%2$s) was unpublished by %4$s"
+msgstr ""
+
+#. translators: 1: site name, 2: post type, 3. post title
+#: modules/notifications/notifications.php:914
+#, php-format
+msgid "[%1$s] Status changed: \"%3$s\" (%2$s)"
+msgstr ""
+
+#. translators: 1: post type, 2: post id, 3. post title, 4. user name
+#: modules/notifications/notifications.php:916
+#, php-format
+msgid "The status of \"%3$s\" (%1$s #%2$s) was changed by %4$s"
 msgstr ""
 
 #. translators: 1: date, 2: time, 3: timezone
-#: modules/notifications/notifications.php:794
+#: modules/notifications/notifications.php:920
 #, php-format
 msgid "This action was taken on %1$s at %2$s %3$s"
 msgstr ""
 
 #. translators: 1: old status, 2: new status
-#: modules/notifications/notifications.php:799
+#: modules/notifications/notifications.php:925
 #, php-format
 msgid "%1$s => %2$s"
 msgstr ""
 
 #. translators: 1: post type
-#: modules/notifications/notifications.php:805
+#: modules/notifications/notifications.php:931
 #, php-format
 msgid "== %s Details =="
 msgstr ""
 
 #. translators: 1: post title
-#: modules/notifications/notifications.php:807
+#: modules/notifications/notifications.php:933
 #, php-format
 msgid "Title: %s"
 msgstr ""
 
-#. translators: 1: author name, 2: author email
-#: modules/notifications/notifications.php:810
+#. translators: 1: author name
+#: modules/notifications/notifications.php:936
 #, php-format
-msgid "Author: %1$s (%2$s)"
+msgid "Author: %1$s"
 msgstr ""
 
-#: modules/notifications/notifications.php:832
-#: modules/notifications/notifications.php:928
+#: modules/notifications/notifications.php:956
+#: modules/notifications/notifications.php:1119
 msgid "== Actions =="
 msgstr ""
 
 #. translators: 1: edit link
-#: modules/notifications/notifications.php:834
-#: modules/notifications/notifications.php:932
+#: modules/notifications/notifications.php:958
+#: modules/notifications/notifications.php:1123
 #, php-format
 msgid "Add editorial comment: %s"
 msgstr ""
 
 #. translators: 1: edit link
-#: modules/notifications/notifications.php:836
-#: modules/notifications/notifications.php:934
+#: modules/notifications/notifications.php:960
+#: modules/notifications/notifications.php:1125
 #, php-format
 msgid "Edit: %s"
 msgstr ""
 
 #. translators: 1: view link
-#: modules/notifications/notifications.php:838
-#: modules/notifications/notifications.php:936
+#: modules/notifications/notifications.php:962
+#: modules/notifications/notifications.php:1127
 #, php-format
 msgid "View: %s"
 msgstr ""
 
-#. translators: 1: user name, 2: post type, 3: post id, 4: edit link, 5: post title, 6: old status, 7: new status
-#: modules/notifications/notifications.php:846
+#. translators: 1: comment author, 2: post type, 3: post id, 4: edit link, 5: post title
+#: modules/notifications/notifications.php:1061
 #, php-format
-msgid "*%1$s* changed the status of *%2$s #%3$s - <%4$s|%5$s>* from *%6$s* to *%7$s*"
+msgid "*%1$s* left a comment on *%2$s #%3$s - <%4$s|%5$s>*"
 msgstr ""
 
 #. translators: 1: blog name, 2: post title
-#: modules/notifications/notifications.php:898
+#: modules/notifications/notifications.php:1090
 #, php-format
 msgid "[%1$s] New Editorial Comment: \"%2$s\""
 msgstr ""
 
 #. translators: 1: post id, 2: post title, 3. post type
-#: modules/notifications/notifications.php:901
+#: modules/notifications/notifications.php:1093
 #, php-format
-msgid "A new editorial comment was added to %3$s #%1$s \"%2$s\""
+msgid "A new editorial comment was added to \"%2$s\" (%3$s #%1$s)"
 msgstr ""
 
-#. translators: 1: comment author, 2: author email, 3: date, 4: time
-#: modules/notifications/notifications.php:903
+#. translators: 1: comment author, 2: date, 3: time
+#: modules/notifications/notifications.php:1095
 #, php-format
-msgid "%1$s (%2$s) said on %3$s at %4$s:"
+msgid "%1$s said on %2$s at %3$s:"
 msgstr ""
 
 #. translators: 1: edit link
-#: modules/notifications/notifications.php:930
+#: modules/notifications/notifications.php:1121
 #, php-format
 msgid "Reply: %s"
 msgstr ""
 
-#. translators: 1: post type
-#: modules/notifications/notifications.php:939
-#, php-format
-msgid "You can see all editorial comments on this %s here: "
-msgstr ""
-
-#. translators: 1: comment author, 2: post type, 3: post id, 4: edit link, 5: post title, 6: comment content
-#: modules/notifications/notifications.php:948
-#, php-format
-msgid "*%1$s* left a comment on *%2$s #%3$s - <%4$s|%5$s>*"
+#: modules/notifications/notifications.php:1129
+msgid "See all editorial comments:"
 msgstr ""
 
 #. translators: 1: post title
-#: modules/notifications/notifications.php:966
+#: modules/notifications/notifications.php:1147
 #, php-format
 msgid "You are receiving this email because you are subscribed to \"%s\"."
 msgstr ""
 
 #. translators: 1: date
-#: modules/notifications/notifications.php:970
+#: modules/notifications/notifications.php:1150
 #, php-format
 msgid "This email was sent %s."
 msgstr ""
 
-#: modules/notifications/notifications.php:1499
+#. translators: %d: HTTP status code
+#: modules/notifications/notifications.php:1331
+#, php-format
+msgid "The webhook responded with HTTP status %d."
+msgstr ""
+
+#: modules/notifications/notifications.php:1835
 msgid "Post types for notifications:"
 msgstr ""
 
-#: modules/notifications/notifications.php:1500
+#: modules/notifications/notifications.php:1836
 msgid "Always notify blog admin"
 msgstr ""
 
-#: modules/notifications/notifications.php:1501
+#: modules/notifications/notifications.php:1837
 msgid "Send to Webhook"
 msgstr ""
 
-#: modules/notifications/notifications.php:1502
+#: modules/notifications/notifications.php:1838
 msgid "Webhook URL"
 msgstr ""
 
@@ -1628,55 +1675,55 @@ msgstr ""
 msgid "Features"
 msgstr ""
 
-#: modules/settings/settings.php:174
+#: modules/settings/settings.php:177
 msgid "Not a registered Edit Flow module"
 msgstr ""
 
 #. translators: 1: link to the settings page for Edit Flow
-#: modules/settings/settings.php:183
+#: modules/settings/settings.php:186
 #, php-format
 msgid "Module not enabled. Please enable it from the <a href=\"%1$s\">Edit Flow settings page</a>."
 msgstr ""
 
 #. translators: %s: module title
-#: modules/settings/settings.php:245
+#: modules/settings/settings.php:248
 #, php-format
 msgid "Edit Flow: %s"
 msgstr ""
 
-#: modules/settings/settings.php:249
+#: modules/settings/settings.php:252
 msgid "Edit Flow: Features"
 msgstr ""
 
-#: modules/settings/settings.php:305
+#: modules/settings/settings.php:308
 msgid "There are no Edit Flow modules registered"
 msgstr ""
 
-#: modules/settings/settings.php:344
+#: modules/settings/settings.php:346
 msgid "Enable"
 msgstr ""
 
-#: modules/settings/settings.php:349
+#: modules/settings/settings.php:351
 msgid "Disable"
 msgstr ""
 
-#: modules/settings/settings.php:389
+#: modules/settings/settings.php:391
 msgid "Posts"
 msgstr ""
 
-#: modules/settings/settings.php:390
+#: modules/settings/settings.php:392
 msgid "Pages"
 msgstr ""
 
 #. translators: 1: post type, 2: post type support
-#: modules/settings/settings.php:412
+#: modules/settings/settings.php:414
 #, php-format
 msgid "Disabled because add_post_type_support( '%1$s', '%2$s' ) is included in a loaded file."
 msgstr ""
 
 #: modules/story-budget/story-budget.php:103
-#: modules/story-budget/story-budget.php:196
-#: modules/story-budget/story-budget.php:497
+#: modules/story-budget/story-budget.php:229
+#: modules/story-budget/story-budget.php:543
 msgid "Story Budget"
 msgstr ""
 
@@ -1690,85 +1737,81 @@ msgstr ""
 msgid "Use the story budget to see how content on your site is progressing. Filter by specific categories or date ranges to see details about each post in progress."
 msgstr ""
 
-#: modules/story-budget/story-budget.php:241
-msgid "Title"
-msgstr ""
-
-#: modules/story-budget/story-budget.php:242
-#: modules/calendar/lib/react/calendar.react.js:70
+#: modules/story-budget/story-budget.php:275
+#: modules/calendar/lib/react/calendar.react.js:74
 msgid "Status"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:244
+#: modules/story-budget/story-budget.php:277
 msgid "Post Date"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:245
+#: modules/story-budget/story-budget.php:278
 msgid "Last Modified"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:415
+#: modules/story-budget/story-budget.php:462
 msgid "Screen Layout"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:422
+#: modules/story-budget/story-budget.php:469
 msgid "Number of Columns: "
 msgstr ""
 
-#: modules/story-budget/story-budget.php:428
+#: modules/story-budget/story-budget.php:475
 msgid "Show post excerpts"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:431
+#: modules/story-budget/story-budget.php:478
 msgid "Hide empty categories"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:540
+#: modules/story-budget/story-budget.php:586
 msgid "Start date"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:545
+#: modules/story-budget/story-budget.php:591
 msgid "Number of days"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:548
+#: modules/story-budget/story-budget.php:594
 msgid "day"
 msgid_plural "days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: modules/story-budget/story-budget.php:549
+#: modules/story-budget/story-budget.php:595
 msgid "Update"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:661
+#: modules/story-budget/story-budget.php:763
 msgid "Click to toggle"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:662
+#: modules/story-budget/story-budget.php:764
 msgid "Toggle panel"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:686
+#: modules/story-budget/story-budget.php:788
 msgid "There are no posts for this term in the range or filter specified."
 msgstr ""
 
 #. translators: %s: human-readable time difference.
-#: modules/story-budget/story-budget.php:756
+#: modules/story-budget/story-budget.php:871
 #, php-format
 msgid "%s ago"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:786
+#: modules/story-budget/story-budget.php:901
 msgid "There is no excerpt because this is a protected post."
 msgstr ""
 
-#: modules/story-budget/story-budget.php:804
+#: modules/story-budget/story-budget.php:929
 msgid "Move this item to the Trash"
 msgstr ""
 
 #. translators: %d is the number of posts trashed.
-#: modules/story-budget/story-budget.php:846
+#: modules/story-budget/story-budget.php:984
 #, php-format
 msgid "%d item moved to the trash."
 msgid_plural "%d items moved to the trash."
@@ -1776,51 +1819,51 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d is the number of posts restored from the trash.
-#: modules/story-budget/story-budget.php:854
+#: modules/story-budget/story-budget.php:1009
 #, php-format
 msgid "%d item restored from the Trash."
 msgid_plural "%d items restored from the Trash."
 msgstr[0] ""
 msgstr[1] ""
 
-#: modules/story-budget/story-budget.php:884
+#: modules/story-budget/story-budget.php:1039
 msgid "Filter"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:886
+#: modules/story-budget/story-budget.php:1041
 #: modules/calendar/lib/react/calendar-filters/index.js:167
 msgid "Reset"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:1019
+#: modules/story-budget/story-budget.php:1201
 msgid "Filter by status"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:1021
+#: modules/story-budget/story-budget.php:1203
 msgid "View all statuses"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:1026
+#: modules/story-budget/story-budget.php:1208
 msgid "Unpublished"
 msgstr ""
 
 #. translators: %s is the taxonomy name (e.g., "category", "tag").
-#: modules/story-budget/story-budget.php:1037
+#: modules/story-budget/story-budget.php:1219
 #, php-format
 msgid "Filter by %s"
 msgstr ""
 
-#. translators: %s is the taxonomy name (e.g., "categories", "tags").
-#: modules/story-budget/story-budget.php:1040
+#. translators: %s is the taxonomy name (e.g., "Categories", "Tags").
+#: modules/story-budget/story-budget.php:1222
 #, php-format
 msgid "View all %s"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:1054
+#: modules/story-budget/story-budget.php:1236
 msgid "Filter by author"
 msgstr ""
 
-#: modules/story-budget/story-budget.php:1056
+#: modules/story-budget/story-budget.php:1238
 msgid "View all users"
 msgstr ""
 
@@ -1841,7 +1884,7 @@ msgid "User group updated."
 msgstr ""
 
 #: modules/user-groups/user-groups.php:77
-#: modules/user-groups/user-groups.php:1025
+#: modules/user-groups/user-groups.php:1063
 msgid "User group doesn't exist."
 msgstr ""
 
@@ -1861,128 +1904,128 @@ msgstr ""
 msgid "<p><strong>For more information:</strong></p><p><a href=\"https://editflow.org/features/user-groups/\">User Groups Documentation</a></p><p><a href=\"https://wordpress.org/support/plugin/edit-flow/\">Edit Flow Forum</a></p><p><a href=\"https://github.com/Automattic/Edit-Flow\">Edit Flow on GitHub</a></p>"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:146
+#: modules/user-groups/user-groups.php:158
 msgid "Copy Editors"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:147
+#: modules/user-groups/user-groups.php:159
 msgid "Making sure the quality is top-notch."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:150
+#: modules/user-groups/user-groups.php:162
 msgid "Photographers"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:151
+#: modules/user-groups/user-groups.php:163
 msgid "Capturing the story visually."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:154
+#: modules/user-groups/user-groups.php:166
 msgid "Reporters"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:155
+#: modules/user-groups/user-groups.php:167
 msgid "Out in the field, writing stories."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:158
+#: modules/user-groups/user-groups.php:170
 msgid "Section Editors"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:159
+#: modules/user-groups/user-groups.php:171
 msgid "Providing feedback and direction."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:328
-#: modules/user-groups/user-groups.php:415
-#: modules/user-groups/user-groups.php:523
+#: modules/user-groups/user-groups.php:346
+#: modules/user-groups/user-groups.php:433
+#: modules/user-groups/user-groups.php:541
 msgid "Please enter a name for the user group."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:339
-#: modules/user-groups/user-groups.php:428
-#: modules/user-groups/user-groups.php:528
+#: modules/user-groups/user-groups.php:357
+#: modules/user-groups/user-groups.php:446
+#: modules/user-groups/user-groups.php:546
 msgid "User group name cannot exceed 40 characters. Please try a shorter name."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:354
+#: modules/user-groups/user-groups.php:372
 msgid "Error adding usergroup."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:447
+#: modules/user-groups/user-groups.php:465
 msgid "Error updating user group."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:485
+#: modules/user-groups/user-groups.php:503
 msgid "Error deleting user group."
 msgstr ""
 
 #. translators: %s is the name of the user group.
-#: modules/user-groups/user-groups.php:560
+#: modules/user-groups/user-groups.php:578
 #, php-format
 msgid "Could not update the user group: <strong>%s</strong>"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:659
-#: modules/user-groups/user-groups.php:706
+#: modules/user-groups/user-groups.php:677
+#: modules/user-groups/user-groups.php:724
 msgid "The name is used to identify the user group."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:664
-#: modules/user-groups/user-groups.php:711
+#: modules/user-groups/user-groups.php:682
+#: modules/user-groups/user-groups.php:729
 msgid "The description is primarily for administrative use, to give you some context on what the user group is to be used for."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:667
-#: modules/user-groups/user-groups.php:1417
+#: modules/user-groups/user-groups.php:685
+#: modules/user-groups/user-groups.php:1455
 msgid "Update User Group"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:680
+#: modules/user-groups/user-groups.php:698
 msgid "Are you sure you want to delete the user group?"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:715
+#: modules/user-groups/user-groups.php:733
 msgid "Add New User Group"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:747
+#: modules/user-groups/user-groups.php:765
 msgid "Usergroups"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:749
+#: modules/user-groups/user-groups.php:767
 msgid "Select the user groups that you would like to be a part of:"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:751
+#: modules/user-groups/user-groups.php:769
 msgid "Select the user groups that this user should be a part of:"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:863
+#: modules/user-groups/user-groups.php:881
 msgid "No user groups were found."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:863
+#: modules/user-groups/user-groups.php:881
 msgid "Add a new user group. Opens new window."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:863
+#: modules/user-groups/user-groups.php:881
 msgid "Add a User Group"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:979
+#: modules/user-groups/user-groups.php:1017
 msgid "New user groups must have a name"
 msgstr ""
 
-#: modules/user-groups/user-groups.php:1070
+#: modules/user-groups/user-groups.php:1108
 msgid "Invalid users variable. Should be array."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:1271
+#: modules/user-groups/user-groups.php:1309
 msgid "No user groups found."
 msgstr ""
 
-#: modules/user-groups/user-groups.php:1286
+#: modules/user-groups/user-groups.php:1324
 msgid "Users in Group"
 msgstr ""
 
@@ -2026,66 +2069,78 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
-#: modules/calendar/lib/react/calendar.react.js:71
+#. translators: %d: number of weeks
+#: modules/calendar/lib/react/calendar.react.js:54
+#, js-format
+msgid "%d week"
+msgid_plural "%d weeks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: modules/calendar/lib/react/calendar.react.js:75
 msgid "All statuses"
 msgstr ""
 
-#: modules/calendar/lib/react/calendar.react.js:80
+#: modules/calendar/lib/react/calendar.react.js:84
 msgid "Open user menu"
 msgstr ""
 
-#: modules/calendar/lib/react/calendar.react.js:81
+#: modules/calendar/lib/react/calendar.react.js:85
 msgid "Close user menu"
 msgstr ""
 
-#: modules/calendar/lib/react/calendar.react.js:82
+#: modules/calendar/lib/react/calendar.react.js:86
 msgid "Clear user selection"
 msgstr ""
 
-#: modules/calendar/lib/react/calendar.react.js:83
+#: modules/calendar/lib/react/calendar.react.js:87
 msgid "Select a user"
 msgstr ""
 
-#: modules/calendar/lib/react/calendar.react.js:91
+#: modules/calendar/lib/react/calendar.react.js:95
 msgid "Category"
 msgstr ""
 
-#: modules/calendar/lib/react/calendar.react.js:92
+#: modules/calendar/lib/react/calendar.react.js:96
 msgid "Open category menu"
 msgstr ""
 
-#: modules/calendar/lib/react/calendar.react.js:93
+#: modules/calendar/lib/react/calendar.react.js:97
 msgid "Close category menu"
 msgstr ""
 
-#: modules/calendar/lib/react/calendar.react.js:94
+#: modules/calendar/lib/react/calendar.react.js:98
 msgid "Clear category selection"
 msgstr ""
 
-#: modules/calendar/lib/react/calendar.react.js:95
+#: modules/calendar/lib/react/calendar.react.js:99
 msgid "Select a category"
 msgstr ""
 
-#: modules/calendar/lib/react/calendar.react.js:110
+#: modules/calendar/lib/react/calendar.react.js:114
 msgid "All types"
 msgstr ""
 
-#: modules/calendar/lib/react/calendar.react.js:120
+#: modules/calendar/lib/react/calendar.react.js:124
 msgid "Number of weeks"
 msgstr ""
 
-#: modules/custom-status/lib/custom-status-block.js:104
+#: modules/calendar/lib/react/combobox/index.js:66
+msgid "No items match"
+msgstr ""
+
+#: modules/custom-status/lib/custom-status-block.js:65
 msgid "Extended Post Status"
 msgstr ""
 
-#: modules/custom-status/lib/custom-status-block.js:105
+#: modules/custom-status/lib/custom-status-block.js:66
 msgid "Extended Post Status Disabled."
 msgstr ""
 
-#: modules/custom-status/lib/custom-status-block.js:121
+#: modules/custom-status/lib/custom-status-block.js:82
 msgid "Note: this will override all status settings above."
 msgstr ""
 
-#: modules/custom-status/lib/custom-status-block.js:122
+#: modules/custom-status/lib/custom-status-block.js:83
 msgid "To select a custom status, please unpublish the content first."
 msgstr ""
