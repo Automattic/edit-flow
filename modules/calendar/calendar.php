@@ -71,6 +71,13 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 		private $post_date_cache = array();
 
 		/**
+		 * The user dropdown for editable user metadata fields, built once per request.
+		 *
+		 * @var string|null
+		 */
+		private $user_dropdown_html = null;
+
+		/**
 		 * Maximum weeks to show.
 		 *
 		 * @var int
@@ -1602,7 +1609,11 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 
 					return $output;
 				case 'user':
-					return wp_dropdown_users( array( 'echo' => false ) );
+					// The dropdown is the same for every post, so build it once per request rather than querying all users per post.
+					if ( null === $this->user_dropdown_html ) {
+						$this->user_dropdown_html = wp_dropdown_users( array( 'echo' => false ) );
+					}
+					return $this->user_dropdown_html;
 				case 'taxonomy':
 					return '<input type="text" class="metadata-edit-' . esc_attr( $type ) . '" value="' . esc_attr( $value ) . '" />';
 			}

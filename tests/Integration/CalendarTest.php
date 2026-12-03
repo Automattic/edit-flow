@@ -120,4 +120,29 @@ class CalendarTest extends TestCase {
 		);
 		$this->assertSame( 'edit_posts', $read_cap() );
 	}
+
+	/**
+	 * The user dropdown for editable user fields is the same for every post, so the
+	 * calendar must build it once per request rather than once per post.
+	 */
+	public function test_editable_user_dropdown_is_built_once() {
+		global $edit_flow;
+
+		$builds  = 0;
+		$counter = function ( $args ) use ( &$builds ) {
+			++$builds;
+			return $args;
+		};
+		add_filter( 'wp_dropdown_users_args', $counter );
+
+		$first  = $edit_flow->calendar->get_editable_html( 'user', '' );
+		$second = $edit_flow->calendar->get_editable_html( 'user', '' );
+
+		remove_filter( 'wp_dropdown_users_args', $counter );
+
+		// An earlier test may already have built it for this request, so allow 0 or 1.
+		$this->assertLessThanOrEqual( 1, $builds, 'The user dropdown should only be built once.' );
+		$this->assertSame( $first, $second );
+		$this->assertStringContainsString( '<select', $first );
+	}
 }
