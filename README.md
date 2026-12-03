@@ -6,7 +6,7 @@ Tags: workflow, editorial, editorial calendar, custom status, newsroom
 Requires at least: 6.4  
 Requires PHP: 7.4  
 Tested up to: 7.1  
-Stable tag: 0.11.1  
+Stable tag: 0.11.2  
 License: GPLv2 or later  
 License URI: https://www.gnu.org/licenses/gpl-2.0.html  
 
@@ -65,4 +65,20 @@ For support questions, feedback and ideas, please use the [WordPress.org forums]
 
 ## Changelog
 
-See [CHANGELOG.md](https://github.com/Automattic/edit-flow/blob/develop/CHANGELOG.md) for the full changelog.
+The highlights of recent releases are below. Every change, including older releases, is listed in [CHANGELOG.md](https://github.com/Automattic/edit-flow/blob/main/CHANGELOG.md).
+
+### 0.11.2
+
+- **Security:** Tighter capability checks on Edit Flow's statuses, editorial metadata fields, user groups, followers and dashboard notes, and safer handling of their stored settings.
+- **Changed:** Notification emails identify people by display name, without their email address.
+- **New:** Calendar users can regenerate their own feed URL from Screen Options, it changes when their password changes, and administrators can regenerate everyone's.
+- **Changed:** The calendar, Story Budget and Posts list run far fewer database queries on large sites.
+- **Fixed:** Followers are notified again when a scheduled post is published.
+- **Fixed:** Notification emails arrive in each recipient's language, the calendar and block editor panel are translated, and the admin screens work in right-to-left languages.
+- **Fixed:** Several calendar, Story Budget and editorial comment bugs.
+
+## Upgrade Notice
+
+### 0.11.2
+
+Security and bug fix release. Calendar feed URLs change when a user's password changes, and notification emails no longer include email addresses. See the changelog for changes developers should check.
