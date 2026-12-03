@@ -208,21 +208,40 @@ table#ef-calendar-view .day-unit ul li {
 	background-color: #FFFFFF;
 }
 
+/*
+ * The title and status share a line when there's room. A status that doesn't fit
+ * next to the title moves below it rather than wrapping.
+ */
+table#ef-calendar-view .day-unit ul li .item-default-visible {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 4px;
+}
+
 table#ef-calendar-view .day-unit ul li .item-status {
+	order: 2;
+	flex: none;
+	margin-inline-start: auto;
 	font-size: 11px;
 	line-height: 13px;
 	color: #999999;
-	word-wrap: break-word;
-	width: 60px;
-	float: inline-end;
+	white-space: nowrap;
 	padding-inline-end: 2px;
 	text-align: end;
-	padding-top: 2px;
 }
 
 table#ef-calendar-view .day-unit ul li .inner {
-	margin-inline-end: 57px;
+	order: 1;
+	flex: 1 1 8em;
+	min-width: 0;
 	padding-inline-start: 3px;
+}
+
+/* Markup added through the ef_calendar_item_html action goes on its own line. */
+table#ef-calendar-view .day-unit ul li .item-default-visible > :not(.item-status):not(.inner) {
+	order: 3;
+	flex-basis: 100%;
 }
 
 table#ef-calendar-view .day-unit ul li .item-headline {
