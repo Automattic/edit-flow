@@ -186,7 +186,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 					],
 				],
 				[
-					'term' => __( 'Draft', 'edit-flow' ),
+					'term' => _x( 'Draft', 'post status', 'edit-flow' ),
 					'args' => [
 						'slug'        => 'draft',
 						'description' => __( 'Post is a draft; not ready for review or publication.', 'edit-flow' ),
@@ -359,8 +359,8 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				wp_enqueue_script( 'edit_flow-custom_status', $this->module_url . 'lib/custom-status.js', [ 'jquery', 'post' ], EDIT_FLOW_VERSION, true );
 				wp_localize_script('edit_flow-custom_status', '__ef_localize_custom_status', [
 					'no_change' => esc_html__( '&mdash; No Change &mdash;', 'edit-flow' ),
-					'published' => esc_html__( 'Published', 'edit-flow' ),
-					'private'   => esc_html__( 'Private', 'edit-flow' ),
+					'published' => esc_html_x( 'Published', 'post status', 'edit-flow' ),
+					'private'   => esc_html_x( 'Private', 'post status', 'edit-flow' ),
 					/* translators: %s: post status name */
 					'save_as'   => esc_html__( 'Save as %s', 'edit-flow' ),
 					'save'      => esc_html__( 'Save', 'edit-flow' ),
@@ -527,7 +527,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 
 				// The default statuses from WordPress.
 				$all_statuses[] = [
-					'name'        => __( 'Published', 'edit-flow' ),
+					'name'        => _x( 'Published', 'post status', 'edit-flow' ),
 					'slug'        => 'publish',
 					'description' => '',
 				];
@@ -537,7 +537,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 					'description' => '',
 				];
 				$all_statuses[] = [
-					'name'        => __( 'Scheduled', 'edit-flow' ),
+					'name'        => _x( 'Scheduled', 'post status', 'edit-flow' ),
 					'slug'        => 'future',
 					'description' => '',
 				];
@@ -2471,7 +2471,7 @@ class EF_Custom_Status_List_Table extends WP_List_Table {
 
 		$output = '<strong><a href="' . $item_edit_link . '">' . esc_html( $item->name ) . '</a>';
 		if ( $item->slug == $this->default_status ) {
-			$output .= ' - ' . __( 'Default', 'edit-flow' );
+			$output .= ' - ' . _x( 'Default', 'default post status', 'edit-flow' );
 		}
 		$output .= '</strong>';
 

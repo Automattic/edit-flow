@@ -1523,7 +1523,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				// Edit this post.
 				$item_actions['edit'] = '<a href="' . esc_url( get_edit_post_link( $post->ID, true ) ) . '" title="' . esc_attr__( 'Edit this item', 'edit-flow' ) . '">' . esc_html__( 'Edit', 'edit-flow' ) . '</a>';
 				// Trash this post.
-				$item_actions['trash'] = '<a href="' . esc_url( get_delete_post_link( $post->ID ) ) . '" title="' . esc_attr__( 'Trash this item', 'edit-flow' ) . '">' . esc_html__( 'Trash', 'edit-flow' ) . '</a>';
+				$item_actions['trash'] = '<a href="' . esc_url( get_delete_post_link( $post->ID ) ) . '" title="' . esc_attr__( 'Trash this item', 'edit-flow' ) . '">' . esc_html_x( 'Trash', 'verb', 'edit-flow' ) . '</a>';
 				// Preview/view this post.
 				if ( ! in_array( $post->post_status, $this->published_statuses ) ) {
 					/* translators: %s: post title */
@@ -1661,12 +1661,12 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			if ( in_array( $post->post_status, $published_statuses ) ) {
 				if ( 'future' == $post->post_status ) {
 					$information_fields['post_date'] = array(
-						'label' => __( 'Scheduled', 'edit-flow' ),
+						'label' => _x( 'Scheduled', 'post status', 'edit-flow' ),
 						'value' => get_the_time( null, $post->ID ),
 					);
 				} else {
 					$information_fields['post_date'] = array(
-						'label' => __( 'Published', 'edit-flow' ),
+						'label' => _x( 'Published', 'post status', 'edit-flow' ),
 						'value' => get_the_time( null, $post->ID ),
 					);
 				}

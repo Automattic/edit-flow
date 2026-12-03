@@ -460,7 +460,7 @@ class edit_flow {
 			'__i18n_jquery_filterizer',
 			array(
 				'all'      => esc_html__( 'All', 'edit-flow' ),
-				'selected' => esc_html__( 'Selected', 'edit-flow' ),
+				'selected' => esc_html_x( 'Selected', 'list filter', 'edit-flow' ),
 				'search'   => esc_html__( 'Search…', 'edit-flow' ),
 			)
 		);
