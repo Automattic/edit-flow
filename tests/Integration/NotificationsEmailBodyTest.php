@@ -106,11 +106,11 @@ class NotificationsEmailBodyTest extends TestCase {
 		return array(
 			'created'        => array( 'contributor', 'draft', 'new', ') was created by Erin Editor' ),
 			'trashed'        => array( 'contributor', 'trash', 'draft', 'was moved to the trash by Erin Editor' ),
-			'restored'       => array( 'contributor', 'draft', 'trash', 'was restored from trash by Erin Editor' ),
-			'scheduled'      => array( 'author', 'future', 'draft', 'was scheduled by Erin Editor.  It will be published on ' ),
+			'restored'       => array( 'contributor', 'draft', 'trash', 'was restored from the trash by Erin Editor' ),
+			'scheduled'      => array( 'author', 'future', 'draft', 'was scheduled by Erin Editor. It will be published on ' ),
 			'published'      => array( 'author', 'publish', 'draft', 'was published by Erin Editor' ),
 			'unpublished'    => array( 'contributor', 'draft', 'publish', 'was unpublished by Erin Editor' ),
-			'status changed' => array( 'contributor', 'assigned', 'pending', '" by Erin Editor' ),
+			'status changed' => array( 'contributor', 'assigned', 'pending', ') was changed by Erin Editor' ),
 		);
 	}
 

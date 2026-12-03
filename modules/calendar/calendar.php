@@ -1334,14 +1334,13 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 							?>
 
 						<form method="POST" class="post-insert-dialog">
-							<?php /* translators: %1$s = post type name, %2$s = date */ ?>
-							<h1><?php printf( esc_html__( 'Schedule a %1$s for %2$s', 'edit-flow' ), esc_html( $this->get_quick_create_post_type_name() ), esc_html( $date_formatted ) ); ?></h1>
-							<?php /* translators: %s = post type name */ ?>
-							<input type="text" class="post-insert-dialog-post-title" name="post-insert-dialog-post-title" placeholder="<?php echo esc_attr( sprintf( _x( '%s Title', 'post type name', 'edit-flow' ), $this->get_quick_create_post_type_name() ) ); ?>">
+							<?php /* translators: 1: the post type's "Add New Post" label, 2: date */ ?>
+							<h1><?php printf( esc_html__( '%1$s on %2$s', 'edit-flow' ), esc_html( $this->get_quick_create_post_type_label( 'add_new_item' ) ), esc_html( $date_formatted ) ); ?></h1>
+							<input type="text" class="post-insert-dialog-post-title" name="post-insert-dialog-post-title" placeholder="<?php esc_attr_e( 'Title', 'edit-flow' ); ?>">
 							<input type="hidden" class="post-insert-dialog-post-date" name="post-insert-dialog-post-title" value="<?php echo esc_attr( $week_single_date ); ?>">
 							<div class="post-insert-dialog-controls">
-								<input type="submit" class="button left" value="<?php /* translators: %s = post type name */ echo esc_attr( sprintf( _x( 'Create %s', 'post type name', 'edit-flow' ), $this->get_quick_create_post_type_name() ) ); ?>">
-								<a class="post-insert-dialog-edit-post-link" href="#"><?php /* translators: %s = post type name */ echo esc_html( sprintf( _x( 'Edit %s', 'post type name', 'edit-flow' ), $this->get_quick_create_post_type_name() ) ); ?>&nbsp;&raquo;</a>
+								<input type="submit" class="button left" value="<?php echo esc_attr_x( 'Create', 'button', 'edit-flow' ); ?>">
+								<a class="post-insert-dialog-edit-post-link" href="#"><?php echo esc_html( $this->get_quick_create_post_type_label( 'edit_item' ) ); ?>&nbsp;&raquo;</a>
 							</div>
 							<div class="spinner">&nbsp;</div>
 						</form>
@@ -2201,6 +2200,21 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			} else {
 				$this->print_ajax_response( 'error', __( 'Post could not be created', 'edit-flow' ) );
 			}
+		}
+
+		/**
+		 * Returns a label of the post type that is quick-created on the calendar.
+		 *
+		 * Whole labels such as "Add New Post" come translated with the right grammar
+		 * for the post type, which a sentence built around its name can't do.
+		 *
+		 * @param string $label Key of the post type's labels object, such as 'edit_item'.
+		 * @return string The label.
+		 */
+		public function get_quick_create_post_type_label( $label ) {
+			$post_type_obj = get_post_type_object( $this->module->options->quick_create_post_type );
+
+			return $post_type_obj && ! empty( $post_type_obj->labels->$label ) ? $post_type_obj->labels->$label : $this->get_quick_create_post_type_name();
 		}
 
 		/**

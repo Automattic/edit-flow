@@ -847,39 +847,39 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				if ( 'new' == $old_status || 'auto-draft' == $old_status ) {
 					$old_status_friendly_name = _x( 'New', 'post status', 'edit-flow' );
 					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] New %2$s Created: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
+					$subject = sprintf( __( '[%1$s] Created: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
 					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( 'A new %1$s (#%2$s "%3$s") was created by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+					$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was created by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
 				} elseif ( 'trash' == $new_status ) {
 					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] %2$s Trashed: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
+					$subject = sprintf( __( '[%1$s] Moved to the trash: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
 					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( '%1$s #%2$s "%3$s" was moved to the trash by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+					$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was moved to the trash by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
 				} elseif ( 'trash' == $old_status ) {
 					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] %2$s Restored (from Trash): "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
+					$subject = sprintf( __( '[%1$s] Restored from the trash: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
 					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( '%1$s #%2$s "%3$s" was restored from trash by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+					$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was restored from the trash by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
 				} elseif ( 'future' == $new_status ) {
 					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] %2$s Scheduled: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
+					$subject = sprintf( __( '[%1$s] Scheduled: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
 					/* translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. scheduled date  */
-					$body .= sprintf( __( '%1$s #%2$s "%3$s" was scheduled by %4$s.  It will be published on %5$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name, $this->get_scheduled_datetime( $post ) ) . "\r\n";
+					$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was scheduled by %4$s. It will be published on %5$s.', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name, $this->get_scheduled_datetime( $post ) ) . "\r\n";
 				} elseif ( 'publish' == $new_status ) {
 					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] %2$s Published: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
+					$subject = sprintf( __( '[%1$s] Published: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
 					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( '%1$s #%2$s "%3$s" was published by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+					$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was published by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
 				} elseif ( 'publish' == $old_status ) {
 					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] %2$s Unpublished: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
+					$subject = sprintf( __( '[%1$s] Unpublished: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
 					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( '%1$s #%2$s "%3$s" was unpublished by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+					$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was unpublished by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
 				} else {
 					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] %2$s Status Changed for "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
+					$subject = sprintf( __( '[%1$s] Status changed: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
 					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( 'Status was changed for %1$s #%2$s "%3$s" by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+					$body .= sprintf( __( 'The status of "%3$s" (%1$s #%2$s) was changed by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
 				}
 
 				/* translators: 1: date, 2: time, 3: timezone */
@@ -1030,7 +1030,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			$subject = sprintf( __( '[%1$s] New Editorial Comment: "%2$s"', 'edit-flow' ), $blogname, $post_title );
 
 			/* translators: 1: post id, 2: post title, 3. post type */
-			$body = sprintf( __( 'A new editorial comment was added to %3$s #%1$s "%2$s"', 'edit-flow' ), $post_id, $post_title, $post_type ) . "\r\n\r\n";
+			$body = sprintf( __( 'A new editorial comment was added to "%2$s" (%3$s #%1$s)', 'edit-flow' ), $post_id, $post_title, $post_type ) . "\r\n\r\n";
 			/* translators: 1: comment author, 2: date, 3: time */
 			$body .= sprintf( __( '%1$s said on %2$s at %3$s:', 'edit-flow' ), $current_user->display_name, mysql2date( get_option( 'date_format' ), $comment->comment_date ), mysql2date( get_option( 'time_format' ), $comment->comment_date ) ) . "\r\n";
 			$body .= "\r\n" . $comment->comment_content . "\r\n";
@@ -1066,8 +1066,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			/* translators: 1: view link */
 			$body .= sprintf( __( 'View: %s', 'edit-flow' ), $view_link ) . "\r\n";
 
-			/* translators: 1: post type */
-			$body .= "\r\n" . sprintf( __( 'You can see all editorial comments on this %s here: ', 'edit-flow' ), $post_type ) . "\r\n";
+			$body .= "\r\n" . __( 'See all editorial comments:', 'edit-flow' ) . "\r\n";
 			$body .= $edit_link . '#editorialcomments' . "\r\n\r\n";
 
 			$body .= $this->get_notification_footer( $post );
