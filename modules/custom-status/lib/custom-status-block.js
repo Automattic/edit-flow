@@ -6,6 +6,7 @@ import { compose } from '@wordpress/compose';
 import { subscribe, dispatch, select } from '@wordpress/data';
 import { withSelect, withDispatch } from '@wordpress/data';
 import { PluginPostStatusInfo } from '@wordpress/editor';
+import { addFilter } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import { registerPlugin } from '@wordpress/plugins';
 
@@ -15,9 +16,22 @@ import { registerPlugin } from '@wordpress/plugins';
 const statuses = window.EditFlowCustomStatuses.map( s => ( { label: s.name, value: s.slug } ) );
 
 /**
- * Subscribe to changes so we can set a default status and update a button's text.
+ * Label core's "Save draft" and "Save as pending" buttons "Save", because the post
+ * may have a custom status such as Pitch. Changing the label as core renders it
+ * leaves React's markup alone, which editing the button's text broke.
+ *
+ * @see https://github.com/Automattic/Edit-Flow/issues/583
  */
-let buttonTextObserver = null;
+addFilter(
+	'i18n.gettext_default',
+	'edit-flow/custom-status/save-button-label',
+	( translation, text ) =>
+		'Save draft' === text || 'Save as pending' === text ? __( 'Save', 'edit-flow' ) : translation
+);
+
+/**
+ * Subscribe to changes so we can set a default status.
+ */
 subscribe( function () {
 	const postId = select( 'core/editor' ).getCurrentPostId();
 	if ( ! postId ) {
@@ -36,61 +50,7 @@ subscribe( function () {
 			} );
 		}
 	}
-
-	// If the save button exists, let's update the text if needed.
-	maybeUpdateButtonText( document.querySelector( '.editor-post-save-draft' ) );
-
-	// The post is being saved, so we need to set up an observer to update the button text when it's back.
-	if (
-		buttonTextObserver === null &&
-		window.MutationObserver &&
-		select( 'core/editor' ).isSavingPost()
-	) {
-		buttonTextObserver = createButtonObserver(
-			// WordPress 6.6 renamed the header's settings area.
-			document.querySelector( '.editor-header__settings, .edit-post-header__settings' )
-		);
-	}
 } );
-
-/**
- * Create a mutation observer that will update the
- * save button text right away when it's changed/re-added.
- *
- * Ideally there will be better ways to go about this in the future.
- * @see https://github.com/Automattic/Edit-Flow/issues/583
- */
-function createButtonObserver( parentNode ) {
-	if ( ! parentNode ) {
-		return null;
-	}
-
-	const observer = new MutationObserver( mutationsList => {
-		for ( const mutation of mutationsList ) {
-			for ( const node of mutation.addedNodes ) {
-				maybeUpdateButtonText( node );
-			}
-		}
-	} );
-
-	observer.observe( parentNode, { childList: true } );
-	return observer;
-}
-
-function maybeUpdateButtonText( saveButton ) {
-	/*
-	 * childElementCount accounts for when a user hovers over the save button
-	 * and a tooltip is rendered. The labels are core's, so they use core's text domain.
-	 */
-	if (
-		saveButton &&
-		saveButton.childElementCount < 1 &&
-		( saveButton.innerText === __( 'Save draft' ) ||
-			saveButton.innerText === __( 'Save as pending' ) )
-	) {
-		saveButton.innerText = __( 'Save' );
-	}
-}
 
 /**
  * Custom status component
