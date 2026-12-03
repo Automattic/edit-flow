@@ -762,7 +762,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 					/* translators: 1: site name, 2: post type, 3. post title */
 					$subject = sprintf( __( '[%1$s] New %2$s Created: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
 					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( 'A new %1$s (#%2$s "%3$s") was created by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user->display_name ) . "\r\n";
+					$body .= sprintf( __( 'A new %1$s (#%2$s "%3$s") was created by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
 				} elseif ( 'trash' == $new_status ) {
 					/* translators: 1: site name, 2: post type, 3. post title */
 					$subject = sprintf( __( '[%1$s] %2$s Trashed: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
@@ -815,12 +815,10 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 					$body .= sprintf( __( 'Author: %1$s', 'edit-flow' ), $post_author->display_name ) . "\r\n";
 				}
 
-				$edit_post_link = get_edit_post_link( $post_id );
-				if ( is_null( $edit_post_link ) ) {
+				$edit_link = $this->get_notification_edit_link( $post_id );
+				if ( '' === $edit_link ) {
 					return;
 				}
-
-				$edit_link = htmlspecialchars_decode( $edit_post_link );
 
 				if ( 'publish' != $new_status ) {
 					$view_link = add_query_arg( [ 'preview' => 'true' ], wp_get_shortlink( $post_id ) );
@@ -849,11 +847,39 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				if ( 'on' === $this->module->options->send_to_webhook ) {
 					/* translators: 1: user name, 2: post type, 3: post id, 4: edit link, 5: post title, 6: old status, 7: new status */
 					$format = __( '*%1$s* changed the status of *%2$s #%3$s - <%4$s|%5$s>* from *%6$s* to *%7$s*', 'edit-flow' );
-					$text   = sprintf( $format, $current_user->display_name, $post_type, $post_id, $edit_link, $post_title, $old_status_friendly_name, $new_status_friendly_name );
+					$text   = sprintf( $format, $current_user_display_name, $post_type, $post_id, $edit_link, $post_title, $old_status_friendly_name, $new_status_friendly_name );
 
 					$this->send_to_webhook( $text, 'status-change', $current_user, $post );
 				}
 			}
+		}
+
+		/**
+		 * Get the link to edit a post, for a notification about it.
+		 *
+		 * WordPress's get_edit_post_link() returns null when the current user
+		 * can't edit the post, and there's no current user at all when WP-Cron
+		 * publishes a scheduled post. The notification goes to people following the post,
+		 * not to the current user, so build the link without that check.
+		 *
+		 * @param int $post_id The post ID.
+		 * @return string The edit link, or an empty string if the post type has none.
+		 */
+		private function get_notification_edit_link( $post_id ) {
+			$link = get_edit_post_link( $post_id, 'raw' );
+			if ( $link ) {
+				return $link;
+			}
+
+			$post_type_object = get_post_type_object( get_post_type( $post_id ) );
+			if ( ! $post_type_object || empty( $post_type_object->_edit_link ) ) {
+				return '';
+			}
+
+			$link = admin_url( sprintf( $post_type_object->_edit_link . '&action=edit', $post_id ) );
+
+			/** This filter is documented in wp-includes/link-template.php */
+			return (string) apply_filters( 'get_edit_post_link', $link, $post_id, 'raw' );
 		}
 
 		/**
@@ -915,12 +941,10 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				$body .= esc_html__( 'Notified', 'edit-flow' ) . ': ' . esc_html( $notification_list ) . "\n";
 			}
 
-			$edit_post_link = get_edit_post_link( $post_id );
-			if ( is_null( $edit_post_link ) ) {
+			$edit_link = $this->get_notification_edit_link( $post_id );
+			if ( '' === $edit_link ) {
 				return;
 			}
-
-			$edit_link = htmlspecialchars_decode( $edit_post_link );
 
 			$permalink = get_permalink( $post_id );
 			if ( is_null( $permalink ) ) {
