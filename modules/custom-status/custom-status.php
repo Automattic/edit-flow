@@ -1956,6 +1956,12 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 		 * @return string Modified preview link.
 		 */
 		public function fix_preview_link_part_three( $preview_link, $query_args ) {
+			// Nothing to remove. Most preview links (list tables, the calendar) have no nonce, and
+			// looking up the autosave would otherwise run a query for every post in the list.
+			if ( false === strpos( $preview_link, 'preview_nonce=' ) ) {
+				return $preview_link;
+			}
+
 			$autosave = wp_get_post_autosave( $query_args->ID, get_current_user_id() );
 			if ( $autosave ) {
 				foreach ( array_intersect( array_keys( _wp_post_revision_fields( $query_args ) ), array_keys( _wp_post_revision_fields( $autosave ) ) ) as $field ) {
@@ -2359,21 +2365,12 @@ class EF_Custom_Status_List_Table extends WP_List_Table {
 		$post_types = get_post_types( '', 'names' );
 		if ( in_array( $column_name, $post_types ) ) {
 
-			// @todo Cachify this.
-			$post_count = wp_cache_get( "ef_custom_status_count_$column_name" );
-			if ( false === $post_count ) {
-				$posts       = wp_count_posts( $column_name );
-				$post_status = $item->slug;
-				// To avoid error notices when changing the name of non-standard statuses.
-				if ( isset( $posts->$post_status ) ) {
-					$post_count = $posts->$post_status;
-				} else {
-					$post_count = 0;
-				}
-				// phpcs:ignore Squiz.PHP.CommentedOutCode.Found, Squiz.Commenting.InlineComment.InvalidEndChar -- Intentionally commented out caching line for future implementation.
-				// wp_cache_set( "ef_custom_status_count_$column_name", $post_count );
-			}
-			$output = sprintf(
+			// wp_count_posts() caches its own result.
+			$posts       = wp_count_posts( $column_name );
+			$post_status = $item->slug;
+			// To avoid error notices when changing the name of non-standard statuses.
+			$post_count = isset( $posts->$post_status ) ? $posts->$post_status : 0;
+			$output     = sprintf(
 				'<a title="See all %1$ss saved as \'%2$s\'" href="%3$s">%4$s</a>',
 				esc_attr( $column_name ),
 				esc_attr( $item->name ),

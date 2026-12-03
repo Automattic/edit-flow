@@ -424,4 +424,37 @@ class StoryBudgetTest extends TestCase {
 		$this->assertNotContains( $politics, wp_list_pluck( $terms, 'term_id' ) );
 		$this->assertSame( array( $post_id ), $ids, "The chosen term's box should list its post." );
 	}
+
+	/**
+	 * Each term section lists all its posts without pagination, so the query must not
+	 * ask MySQL to count rows.
+	 */
+	public function test_get_posts_for_term_skips_found_rows() {
+		global $edit_flow;
+		$story_budget = $edit_flow->story_budget;
+
+		wp_set_current_user( self::$admin_user_id );
+		$term = get_term( self::factory()->category->create(), 'category' );
+
+		$story_budget->taxonomy_used = 'category';
+		$story_budget->user_filters  = array(
+			'post_status' => 'draft',
+			'cat'         => '',
+			'author'      => '',
+			'start_date'  => gmdate( 'Y-m-d' ),
+			'number_days' => 10,
+		);
+
+		$sql     = array();
+		$capture = function ( $request ) use ( &$sql ) {
+			$sql[] = $request;
+			return $request;
+		};
+		add_filter( 'posts_request', $capture );
+		$story_budget->get_posts_for_term( $term, $story_budget->user_filters );
+		remove_filter( 'posts_request', $capture );
+
+		$this->assertNotEmpty( $sql );
+		$this->assertStringNotContainsString( 'SQL_CALC_FOUND_ROWS', implode( "\n", $sql ) );
+	}
 }

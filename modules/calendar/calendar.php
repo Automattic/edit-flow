@@ -71,6 +71,13 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 		private $post_date_cache = array();
 
 		/**
+		 * The user dropdown for editable user metadata fields, built once per request.
+		 *
+		 * @var string|null
+		 */
+		private $user_dropdown_html = null;
+
+		/**
 		 * Maximum weeks to show.
 		 *
 		 * @var int
@@ -1602,7 +1609,11 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 
 					return $output;
 				case 'user':
-					return wp_dropdown_users( array( 'echo' => false ) );
+					// The dropdown is the same for every post, so build it once per request rather than querying all users per post.
+					if ( null === $this->user_dropdown_html ) {
+						$this->user_dropdown_html = wp_dropdown_users( array( 'echo' => false ) );
+					}
+					return $this->user_dropdown_html;
 				case 'taxonomy':
 					return '<input type="text" class="metadata-edit-' . esc_attr( $type ) . '" value="' . esc_attr( $value ) . '" />';
 			}
@@ -1789,6 +1800,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				'post_type'      => $supported_post_types,
 				// phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Calendar needs to show all posts for the week.
 				'posts_per_page' => 200,
+				'no_found_rows'  => true,
 			);
 
 			$args = array_merge( $defaults, $args );
@@ -2510,10 +2522,12 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 		 * @return array Array of WP_User objects.
 		 */
 		public function get_calendar_users() {
+			// Only the ID and display name are used, so skip loading every user's meta and capabilities.
 			$users_args = array(
 				'orderby' => 'display_name',
 				'order'   => 'ASC',
 				'blog_id' => get_current_blog_id(),
+				'fields'  => array( 'ID', 'display_name' ),
 			);
 
 			/**
@@ -2564,7 +2578,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				'USERS'             => array_map(
 					function ( $item ) {
 						return array(
-							'id'           => $item->ID,
+							'id'           => (int) $item->ID,
 							'display_name' => $item->display_name,
 						);
 					},
