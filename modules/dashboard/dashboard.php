@@ -119,6 +119,18 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 
 			// Set up Post Status widget but, first, check to see if it's enabled.
 			if ( 'on' == $this->module->options->post_status_widget ) {
+				/**
+				 * Filters which post types get an Unpublished Content dashboard widget.
+				 *
+				 * One widget is added for each key, in order; the values aren't used. Each
+				 * key must be a registered post type. Return an empty array to show no
+				 * Unpublished Content widgets.
+				 *
+				 * @since 0.8.3
+				 *
+				 * @param array $post_types Post type name => label. Default 'post', 'page' and
+				 *                          every public custom post type.
+				 */
 				$status_widget_post_types = apply_filters( 'ef_dashboard_psw_post_types', $this->get_all_post_types() );
 
 				foreach ( $status_widget_post_types as $post_type => $label ) {
@@ -155,6 +167,19 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 				$widget_title = __( 'Unpublished Content', 'edit-flow' );
 			}
 
+			/**
+			 * Filters the title of an Unpublished Content dashboard widget.
+			 *
+			 * WordPress prints dashboard widget titles as HTML without escaping, so escape
+			 * any text you add.
+			 *
+			 * @since 0.8.3
+			 *
+			 * @param string $widget_title   Widget title. Default 'Unpublished Content' for
+			 *                               posts, 'Unpublished Content: {plural post type
+			 *                               name}' for other post types.
+			 * @param string $post_type_slug The post type name.
+			 */
 			$widget_title = apply_filters( 'ef_dashboard_psw_title', $widget_title, $post_type_slug );
 			$args         = array(
 				'post_type' => $post_type_slug,
@@ -183,7 +208,19 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 				'description' => '',
 				'slug'        => 'future',
 			);
-			$statuses   = apply_filters( 'ef_dashboard_post_status_widget_statuses', $statuses );
+			/**
+			 * Filters the statuses counted in an Unpublished Content dashboard widget.
+			 *
+			 * Runs each time a widget is displayed, once per post type, but doesn't receive
+			 * the post type. Each status object needs `slug` (a registered post status) and
+			 * `name` (the label).
+			 *
+			 * @since 0.7.4
+			 *
+			 * @param object[] $statuses Status objects with `name`, `slug` and `description`.
+			 *                           Default Edit Flow's statuses plus Scheduled.
+			 */
+			$statuses = apply_filters( 'ef_dashboard_post_status_widget_statuses', $statuses );
 			// If custom statuses are enabled, we'll output a link to edit the terms just below the post counts.
 			if ( $this->module_enabled( 'custom_status' ) ) {
 				$edit_custom_status_url = add_query_arg( 'page', 'ef-custom-status-settings', get_admin_url( null, 'admin.php' ) );
