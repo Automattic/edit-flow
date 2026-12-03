@@ -2343,7 +2343,6 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			$select_filter_names['cat']         = 'cat';
 			$select_filter_names['author']      = 'author';
 			$select_filter_names['type']        = 'cpt';
-			$select_filter_name['num_weeks']    = 'num_weeks';
 
 			/**
 			 * Filters the query string parameters the iCal feed reads to narrow its posts.
