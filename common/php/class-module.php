@@ -121,8 +121,8 @@ if ( ! class_exists( 'EF_Module' ) ) {
 		public function get_all_post_types() {
 
 			$allowed_post_types = array(
-				'post' => __( 'Post', 'edit-flow' ),
-				'page' => __( 'Page', 'edit-flow' ),
+				'post' => _x( 'Post', 'post type singular name', 'edit-flow' ),
+				'page' => _x( 'Page', 'post type singular name', 'edit-flow' ),
 			);
 			$custom_post_types  = $this->get_supported_post_types_for_module();
 
@@ -237,7 +237,7 @@ if ( ! class_exists( 'EF_Module' ) ) {
 
 			return array(
 				(object) array(
-					'name'        => __( 'Draft', 'edit-flow' ),
+					'name'        => _x( 'Draft', 'post status', 'edit-flow' ),
 					'description' => '',
 					'slug'        => 'draft',
 					'position'    => 1,

@@ -306,9 +306,9 @@ class edit_flow {
 			'messages'             => array(
 				'settings-updated'    => __( 'Settings updated.', 'edit-flow' ),
 				'form-error'          => __( 'Please correct your form errors below and try again.', 'edit-flow' ),
-				'nonce-failed'        => __( 'Cheatin’ uh?', 'edit-flow' ),
+				'nonce-failed'        => __( 'The link you followed has expired.', 'edit-flow' ),
 				'invalid-permissions' => __( 'You do not have necessary permissions to complete this action.', 'edit-flow' ),
-				'missing-post'        => __( 'Post does not exist', 'edit-flow' ),
+				'missing-post'        => __( 'Post does not exist.', 'edit-flow' ),
 			),
 			'autoload'             => false, // Autoloading a module will remove the ability to enable or disable it.
 		);
@@ -460,7 +460,7 @@ class edit_flow {
 			'__i18n_jquery_filterizer',
 			array(
 				'all'      => esc_html__( 'All', 'edit-flow' ),
-				'selected' => esc_html__( 'Selected', 'edit-flow' ),
+				'selected' => esc_html_x( 'Selected', 'list filter', 'edit-flow' ),
 				'search'   => esc_html__( 'Search…', 'edit-flow' ),
 			)
 		);

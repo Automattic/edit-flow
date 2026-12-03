@@ -106,12 +106,46 @@ class NotificationsEmailBodyTest extends TestCase {
 		return array(
 			'created'        => array( 'contributor', 'draft', 'new', ') was created by Erin Editor' ),
 			'trashed'        => array( 'contributor', 'trash', 'draft', 'was moved to the trash by Erin Editor' ),
-			'restored'       => array( 'contributor', 'draft', 'trash', 'was restored from trash by Erin Editor' ),
-			'scheduled'      => array( 'author', 'future', 'draft', 'was scheduled by Erin Editor.  It will be published on ' ),
+			'restored'       => array( 'contributor', 'draft', 'trash', 'was restored from the trash by Erin Editor' ),
+			'scheduled'      => array( 'author', 'future', 'draft', 'was scheduled by Erin Editor. It will be published on ' ),
 			'published'      => array( 'author', 'publish', 'draft', 'was published by Erin Editor' ),
 			'unpublished'    => array( 'contributor', 'draft', 'publish', 'was unpublished by Erin Editor' ),
-			'status changed' => array( 'contributor', 'assigned', 'pending', '" by Erin Editor' ),
+			'status changed' => array( 'contributor', 'assigned', 'pending', ') was changed by Erin Editor' ),
 		);
+	}
+
+	/**
+	 * Each recipient gets the email in their own language, not the acting user's.
+	 *
+	 * @covers EF_Notifications::send_email
+	 */
+	public function test_status_change_email_uses_the_recipient_locale(): void {
+		global $edit_flow;
+
+		add_filter(
+			'get_available_languages',
+			static function ( $languages ) {
+				return array_merge( $languages, array( 'de_DE' ) );
+			}
+		);
+		add_filter(
+			'gettext',
+			static function ( $text, $untranslated, $domain ) {
+				return ( 'edit-flow' === $domain && 'de_DE' === get_locale() && 'Created: "%3$s" (%2$s)' === substr( $untranslated, 7 ) ) ? '[%1$s] Erstellt: "%3$s" (%2$s)' : $text;
+			},
+			10,
+			3
+		);
+
+		$post = $this->create_followed_post( 'contributor', 'draft' );
+		update_user_meta( (int) $post->post_author, 'locale', 'de_DE' );
+
+		$edit_flow->notifications->notification_status_change( 'draft', 'new', $post );
+		$email = $this->get_email_to_author();
+
+		$this->assertStringContainsString( 'Erstellt:', $email->subject );
+		$this->assertSame( 'en_US', get_locale(), 'The locale should be restored after sending.' );
+		$this->assertFalse( get_post_status_object( 'draft' )->_builtin, "Edit Flow's draft status should still be registered after switching locale." );
 	}
 
 	/**

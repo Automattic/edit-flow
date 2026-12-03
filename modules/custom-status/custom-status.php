@@ -52,7 +52,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			$args         = [
 				'title'                 => __( 'Custom Statuses', 'edit-flow' ),
 				'short_description'     => __( 'Create custom post statuses to define the stages of your workflow.', 'edit-flow' ),
-				'extended_description'  => __( 'Create your own post statuses to add structure your publishing workflow. You can change existing or add new ones anytime, and drag and drop to change their order.', 'edit-flow' ),
+				'extended_description'  => __( 'Create your own post statuses to add structure to your publishing workflow. You can change existing or add new ones anytime, and drag and drop to change their order.', 'edit-flow' ),
 				'module_url'            => $this->module_url,
 				'img_url'               => $this->module_url . 'lib/custom_status_s128.png',
 				'slug'                  => 'custom-status',
@@ -101,6 +101,8 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 
 			// Register custom statuses as a taxonomy.
 			$this->register_custom_statuses();
+			// Switching locale, as notifications do for each recipient, makes core register draft and pending again.
+			add_action( 'change_locale', [ $this, 'register_custom_statuses' ], 20 );
 
 			// Register our settings.
 			add_action( 'admin_init', [ $this, 'register_settings' ] );
@@ -186,7 +188,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 					],
 				],
 				[
-					'term' => __( 'Draft', 'edit-flow' ),
+					'term' => _x( 'Draft', 'post status', 'edit-flow' ),
 					'args' => [
 						'slug'        => 'draft',
 						'description' => __( 'Post is a draft; not ready for review or publication.', 'edit-flow' ),
@@ -359,8 +361,8 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				wp_enqueue_script( 'edit_flow-custom_status', $this->module_url . 'lib/custom-status.js', [ 'jquery', 'post' ], EDIT_FLOW_VERSION, true );
 				wp_localize_script('edit_flow-custom_status', '__ef_localize_custom_status', [
 					'no_change' => esc_html__( '&mdash; No Change &mdash;', 'edit-flow' ),
-					'published' => esc_html__( 'Published', 'edit-flow' ),
-					'private'   => esc_html__( 'Private', 'edit-flow' ),
+					'published' => esc_html_x( 'Published', 'post status', 'edit-flow' ),
+					'private'   => esc_html_x( 'Private', 'post status', 'edit-flow' ),
 					/* translators: %s: post status name */
 					'save_as'   => esc_html__( 'Save as %s', 'edit-flow' ),
 					'save'      => esc_html__( 'Save', 'edit-flow' ),
@@ -527,7 +529,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 
 				// The default statuses from WordPress.
 				$all_statuses[] = [
-					'name'        => __( 'Published', 'edit-flow' ),
+					'name'        => _x( 'Published', 'post status', 'edit-flow' ),
 					'slug'        => 'publish',
 					'description' => '',
 				];
@@ -537,7 +539,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 					'description' => '',
 				];
 				$all_statuses[] = [
-					'name'        => __( 'Scheduled', 'edit-flow' ),
+					'name'        => _x( 'Scheduled', 'post status', 'edit-flow' ),
 					'slug'        => 'future',
 					'description' => '',
 				];
@@ -589,7 +591,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 		 * @return array|WP_Error The Term ID and Term Taxonomy ID.
 		 */
 		public function add_custom_status( $term, $args = [] ) {
-			$slug = ( ! empty( $args['slug'] ) ) ? $args['slug'] : sanitize_title( $term );
+			$slug = ( ! empty( $args['slug'] ) ) ? $args['slug'] : $this->get_status_slug( $term );
 			unset( $args['slug'] );
 			$encoded_description = $this->get_encoded_description( $args );
 			$response            = wp_insert_term( $term, self::taxonomy_key, [
@@ -630,7 +632,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 
 			// If the name was changed, we need to change the slug.
 			if ( isset( $args['name'] ) && $args['name'] != $old_status->name ) {
-				$args['slug'] = sanitize_title( $args['name'] );
+				$args['slug'] = $this->get_status_slug( $args['name'] );
 			}
 
 			// Reassign posts to new status slug if the slug changed and isn't restricted.
@@ -932,6 +934,21 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 		}
 
 		/**
+		 * Build the slug for a status name.
+		 *
+		 * The slug is stored in wp_posts.post_status, which holds 20 characters, and
+		 * register_post_status() passes it through sanitize_key(). sanitize_title() on its
+		 * own percent-encodes non-Latin names (one CJK character becomes nine), so posts
+		 * were saved under a different key from the status, or cut off at 20 characters.
+		 *
+		 * @param string $name Status name.
+		 * @return string Slug of 20 characters or fewer, made of a-z, 0-9, - and _.
+		 */
+		public function get_status_slug( $name ) {
+			return substr( sanitize_key( sanitize_title( $name ) ), 0, 20 );
+		}
+
+		/**
 		 * Determines whether the slug indicated belongs to a restricted status or not.
 		 *
 		 * @param string $slug Slug of the status.
@@ -987,7 +1004,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			// Validate and sanitize the form data.
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized with sanitize_text_field().
 			$status_name = isset( $_POST['status_name'] ) ? sanitize_text_field( trim( $_POST['status_name'] ) ) : '';
-			$status_slug = sanitize_title( $status_name );
+			$status_slug = $this->get_status_slug( $status_name );
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized with wp_filter_nohtml_kses().
 			$status_description = isset( $_POST['status_description'] ) ? stripslashes( wp_filter_nohtml_kses( trim( $_POST['status_description'] ) ) ) : '';
 
@@ -999,14 +1016,14 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			EditFlow()->settings->form_errors = [];
 			// Check if name field was filled in.
 			if ( empty( $status_name ) ) {
-				EditFlow()->settings->form_errors['name'] = __( 'Please enter a name for the status', 'edit-flow' );
+				EditFlow()->settings->form_errors['name'] = __( 'Please enter a name for the status.', 'edit-flow' );
 			}
 			// Check that the name isn't numeric.
 			if ( 0 != (int) $status_name ) {
 				EditFlow()->settings->form_errors['name'] = __( 'Please enter a valid, non-numeric name for the status.', 'edit-flow' );
 			}
 			// Check that the status name doesn't exceed 20 chars.
-			if ( strlen( $status_name ) > 20 ) {
+			if ( mb_strlen( $status_name ) > 20 ) {
 				EditFlow()->settings->form_errors['name'] = __( 'Status name cannot exceed 20 characters. Please try a shorter name.', 'edit-flow' );
 			}
 			// Check to make sure the status doesn't already exist as another term.
@@ -1014,7 +1031,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				EditFlow()->settings->form_errors['name'] = __( 'Status name conflicts with existing term. Please choose another.', 'edit-flow' );
 			}
 			// Check to make sure the name is not restricted.
-			if ( $this->is_restricted_status( strtolower( $status_slug ) ) ) {
+			if ( $this->is_restricted_status( $status_slug ) ) {
 				EditFlow()->settings->form_errors['name'] = __( 'Status name is restricted. Please choose another name.', 'edit-flow' );
 			}
 
@@ -1083,28 +1100,28 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			EditFlow()->settings->form_errors = [];
 			// Check if name field was filled in.
 			if ( empty( $name ) ) {
-				EditFlow()->settings->form_errors['name'] = __( 'Please enter a name for the status', 'edit-flow' );
+				EditFlow()->settings->form_errors['name'] = __( 'Please enter a name for the status.', 'edit-flow' );
 			}
 			// Check that the name isn't numeric.
 			if ( is_numeric( $name ) ) {
 				EditFlow()->settings->form_errors['name'] = __( 'Please enter a valid, non-numeric name for the status.', 'edit-flow' );
 			}
 			// Check that the status name doesn't exceed 20 chars.
-			if ( strlen( $name ) > 20 ) {
+			if ( mb_strlen( $name ) > 20 ) {
 				EditFlow()->settings->form_errors['name'] = __( 'Status name cannot exceed 20 characters. Please try a shorter name.', 'edit-flow' );
 			}
 			// Check to make sure the status doesn't already exist as another term.
-			$term_exists = term_exists( sanitize_title( $name ), self::taxonomy_key );
+			$term_exists = term_exists( $this->get_status_slug( $name ), self::taxonomy_key );
 			if ( $term_exists && isset( $term_exists['term_id'] ) && $term_exists['term_id'] != $existing_status->term_id ) {
 				EditFlow()->settings->form_errors['name'] = __( 'Status name conflicts with existing term. Please choose another.', 'edit-flow' );
 			}
 			// Check to make sure the status doesn't already exist.
-			$search_status = $this->get_custom_status_by( 'slug', sanitize_title( $name ) );
+			$search_status = $this->get_custom_status_by( 'slug', $this->get_status_slug( $name ) );
 			if ( $search_status && $search_status->term_id != $existing_status->term_id ) {
 				EditFlow()->settings->form_errors['name'] = __( 'Status name conflicts with existing status. Please choose another.', 'edit-flow' );
 			}
 			// Check to make sure the name is not restricted.
-			if ( $this->is_restricted_status( strtolower( sanitize_title( $name ) ) ) ) {
+			if ( $this->is_restricted_status( $this->get_status_slug( $name ) ) ) {
 				EditFlow()->settings->form_errors['name'] = __( 'Status name is restricted. Please choose another name.', 'edit-flow' );
 			}
 
@@ -1117,7 +1134,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			// Try to add the new post status.
 			$args   = [
 				'name'        => $name,
-				'slug'        => sanitize_title( $name ),
+				'slug'        => $this->get_status_slug( $name ),
 				'description' => $description,
 			];
 			$return = $this->update_custom_status( $existing_status->term_id, $args );
@@ -1168,7 +1185,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				wp_redirect( $redirect_url );
 				exit;
 			} else {
-				wp_die( esc_html__( 'Status doesn&#39;t exist.', 'edit-flow' ) );
+				wp_die( esc_html__( 'Status does not exist.', 'edit-flow' ) );
 			}
 		}
 
@@ -1381,9 +1398,9 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			}
 
 			$term_id = isset( $_POST['status_id'] ) ? (int) $_POST['status_id'] : 0;
-			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized with sanitize_text_field(), sanitize_title(), and wp_filter_nohtml_kses().
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized with sanitize_text_field() and wp_filter_nohtml_kses().
 			$status_name        = isset( $_POST['name'] ) ? sanitize_text_field( trim( $_POST['name'] ) ) : '';
-			$status_slug        = isset( $_POST['name'] ) ? sanitize_title( trim( $_POST['name'] ) ) : '';
+			$status_slug        = $this->get_status_slug( $status_name );
 			$status_description = isset( $_POST['description'] ) ? stripslashes( wp_filter_nohtml_kses( trim( $_POST['description'] ) ) ) : '';
 			// phpcs:enable
 
@@ -1400,14 +1417,14 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			}
 
 			// Check that the status name doesn't exceed 20 chars.
-			if ( strlen( $status_name ) > 20 ) {
+			if ( mb_strlen( $status_name ) > 20 ) {
 				$change_error = new WP_Error( 'invalid', esc_html__( 'Status name cannot exceed 20 characters. Please try a shorter name.', 'edit-flow' ) );
 				wp_die( esc_html( $change_error->get_error_message() ) );
 			}
 
 			// Check to make sure the name is not restricted.
 			if ( $edit_flow->custom_status->is_restricted_status( $status_slug ) ) {
-				$change_error = new WP_Error( 'invalid', esc_html__( 'Status name is restricted. Please chose another name.', 'edit-flow' ) );
+				$change_error = new WP_Error( 'invalid', esc_html__( 'Status name is restricted. Please choose another name.', 'edit-flow' ) );
 				wp_die( esc_html( $change_error->get_error_message() ) );
 			}
 
@@ -1418,7 +1435,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			}
 
 			// Check to make sure the status doesn't already exist as another term.
-			$term_exists = term_exists( sanitize_title( $status_name ), self::taxonomy_key );
+			$term_exists = term_exists( $status_slug, self::taxonomy_key );
 			if ( $term_exists && isset( $term_exists['term_id'] ) && $term_exists['term_id'] != $term_id ) {
 				$change_error = new WP_Error( 'invalid', esc_html__( 'Status name conflicts with existing term. Please choose another.', 'edit-flow' ) );
 				wp_die( esc_html( $change_error->get_error_message() ) );
@@ -2456,7 +2473,7 @@ class EF_Custom_Status_List_Table extends WP_List_Table {
 
 		$output = '<strong><a href="' . $item_edit_link . '">' . esc_html( $item->name ) . '</a>';
 		if ( $item->slug == $this->default_status ) {
-			$output .= ' - ' . __( 'Default', 'edit-flow' );
+			$output .= ' - ' . _x( 'Default', 'default post status', 'edit-flow' );
 		}
 		$output .= '</strong>';
 

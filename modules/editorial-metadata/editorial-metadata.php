@@ -571,9 +571,9 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				$message = __( 'No editorial metadata available.', 'edit-flow' );
 				if ( current_user_can( 'manage_options' ) ) {
 					/* translators: 1: The link to add editorial metadata fields */
-					$message .= sprintf( __( ' <a href="%s">Add fields to get started</a>.', 'edit-flow' ), $this->get_link() );
+					$message .= ' ' . sprintf( __( '<a href="%s">Add fields to get started</a>.', 'edit-flow' ), $this->get_link() );
 				} else {
-					$message .= esc_html__( ' Encourage your site administrator to configure your editorial workflow by adding editorial metadata.', 'edit-flow' );
+					$message .= ' ' . esc_html__( 'Encourage your site administrator to configure your editorial workflow by adding editorial metadata.', 'edit-flow' );
 				}
 				echo '<p>' . wp_kses( $message, 'a' ) . '</p>';
 			} else {

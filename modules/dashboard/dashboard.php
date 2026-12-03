@@ -204,7 +204,7 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 
 			$statuses   = $this->get_post_statuses();
 			$statuses[] = (object) array(
-				'name'        => __( 'Scheduled', 'edit-flow' ),
+				'name'        => _x( 'Scheduled', 'post status', 'edit-flow' ),
 				'description' => '',
 				'slug'        => 'future',
 			);
