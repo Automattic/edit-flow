@@ -1042,7 +1042,7 @@ Filter. Changes the taxonomy that groups the Story Budget. Each top-level term o
 
 Return: the name of a registered taxonomy. It's used for the term boxes, for each box's `tax_query`, and for the term dropdown.
 
-A post in more than one top-level term appears in each of those boxes. The term dropdown submits its value as the `cat` query argument, which filters by category ID. If you switch to another taxonomy, narrowing to a single term from the dropdown doesn't filter correctly.
+A post in more than one top-level term appears in each of those boxes. Choosing a term in the dropdown shows only that term's box, with posts in that term or its children. Before 0.11.2, the dropdown only filtered correctly with categories, and every box was shown.
 
 #### `ef_story_budget_filter_terms`
 
@@ -1050,7 +1050,7 @@ Filter. Runs on each Story Budget page load, after Edit Flow has fetched the ter
 
 | Parameter | Type | Description |
 |---|---|---|
-| `$terms` | `WP_Term[]` | Top-level terms of the Story Budget taxonomy, ordered by name, including empty ones. |
+| `$terms` | `WP_Term[]` | Top-level terms of the Story Budget taxonomy, ordered by name, including empty ones. When a term is chosen in the term dropdown, only that term (since 0.11.2). |
 
 Return: an array of term objects. A box is printed for each, in array order, and each needs `term_id` and `name`. The posts in each box come from that term and its children.
 
@@ -1237,7 +1237,7 @@ Filter. Changes the `WP_Query` arguments for one term box. It runs once per box 
 
 | Parameter | Type | Description |
 |---|---|---|
-| `$args` | `array` | Query arguments. Includes the user's filters (`post_status`, `cat`, `author` and any keys added through `ef_story_budget_filter_values`), `posts_per_page`, a `tax_query` for the term and its children, and a `date_query` for the chosen date range. |
+| `$args` | `array` | Query arguments. Includes the user's filters (`post_status`, `author` and any keys added through `ef_story_budget_filter_values`; since 0.11.2, not `cat`, which the term's box already applies), `posts_per_page`, a `tax_query` for the term and its children, and a `date_query` for the chosen date range. |
 
 Return: an array of `WP_Query` arguments. The term isn't passed separately; read it from `$args['tax_query']`. After this filter, Edit Flow sets `author` to the current user if they lack `edit_others_posts`, so the filter can't show other people's posts to those users.
 
