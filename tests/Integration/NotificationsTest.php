@@ -176,4 +176,49 @@ class NotificationsTest extends TestCase {
 
 		$this->assertNull( $result, 'A failed webhook should return without aborting the request.' );
 	}
+
+	/**
+	 * A webhook that answers with an HTTP error status is reported as failed, with the
+	 * response attached.
+	 */
+	public function test_webhook_http_error_status_is_reported_as_failed() {
+		global $edit_flow;
+
+		$edit_flow->notifications->module->options->webhook_url = 'https://example.com/webhook';
+
+		$responder = static function () {
+			return array(
+				'headers'  => array(),
+				'body'     => 'invalid_token',
+				'response' => array(
+					'code'    => 403,
+					'message' => 'Forbidden',
+				),
+				'cookies'  => array(),
+			);
+		};
+		add_filter( 'pre_http_request', $responder );
+
+		$failures = array();
+		$recorder = static function ( $error, $action ) use ( &$failures ) {
+			$failures[] = array( $error, $action );
+		};
+		add_action( 'ef_notification_webhook_failed', $recorder, 10, 2 );
+
+		$edit_flow->notifications->send_to_webhook(
+			'A message',
+			'status-change',
+			get_user_by( 'id', self::$admin_user_id ),
+			get_post( self::factory()->post->create() )
+		);
+
+		remove_filter( 'pre_http_request', $responder );
+		remove_action( 'ef_notification_webhook_failed', $recorder, 10 );
+
+		$this->assertCount( 1, $failures, 'An HTTP 403 should be reported as a failure.' );
+		$this->assertInstanceOf( WP_Error::class, $failures[0][0] );
+		$this->assertSame( 'ef_webhook_http_error', $failures[0][0]->get_error_code() );
+		$this->assertSame( 403, wp_remote_retrieve_response_code( $failures[0][0]->get_error_data()['response'] ) );
+		$this->assertSame( 'status-change', $failures[0][1] );
+	}
 }

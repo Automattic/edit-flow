@@ -98,4 +98,26 @@ class CalendarTest extends TestCase {
 
 		$this->assertContains( 'future', $statuses );
 	}
+
+	/**
+	 * A create-post capability filter that returns something other than a capability
+	 * name falls back to the default instead of causing a fatal error.
+	 */
+	public function test_invalid_create_post_cap_falls_back_to_default(): void {
+		global $edit_flow;
+
+		add_filter( 'ef_calendar_create_post_cap', '__return_null' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$edit_flow->calendar->init();
+
+		$read_cap = \Closure::bind(
+			function () {
+				return $this->create_post_cap;
+			},
+			$edit_flow->calendar,
+			\EF_Calendar::class
+		);
+		$this->assertSame( 'edit_posts', $read_cap() );
+	}
 }
