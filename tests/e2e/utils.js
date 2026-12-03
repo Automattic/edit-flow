@@ -23,6 +23,21 @@ const test = base.extend({
 		},
 		{ auto: true },
 	],
+	editor: async ({ editor, page }, use) => {
+		// Edit Flow relabels core's "Save draft" button to "Save", and core's
+		// saveDraft() finds the button by that name, so find it by class instead.
+		editor.saveDraft = async () => {
+			await page
+				.getByRole('region', { name: 'Editor top bar' })
+				.locator('.editor-post-save-draft')
+				.click();
+			await page
+				.getByRole('button', { name: 'Dismiss this notice' })
+				.filter({ hasText: 'Draft saved' })
+				.waitFor();
+		};
+		await use(editor);
+	},
 	createdPostIds: async ({ requestUtils }, use) => {
 		const ids = [];
 		await use(ids);
