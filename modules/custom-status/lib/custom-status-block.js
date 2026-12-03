@@ -47,7 +47,8 @@ subscribe( function () {
 		select( 'core/editor' ).isSavingPost()
 	) {
 		buttonTextObserver = createButtonObserver(
-			document.querySelector( '.edit-post-header__settings' )
+			// WordPress 6.6 renamed the header's settings area.
+			document.querySelector( '.editor-header__settings, .edit-post-header__settings' )
 		);
 	}
 } );
@@ -78,14 +79,14 @@ function createButtonObserver( parentNode ) {
 
 function maybeUpdateButtonText( saveButton ) {
 	/*
-	 * saveButton.children < 1 accounts for when a user hovers over the save button
-	 * and a tooltip is rendered
+	 * childElementCount accounts for when a user hovers over the save button
+	 * and a tooltip is rendered. The labels are core's, so they use core's text domain.
 	 */
 	if (
 		saveButton &&
-		saveButton.children < 1 &&
-		( saveButton.innerText === __( 'Save Draft' ) ||
-			saveButton.innerText === __( 'Save as Pending' ) )
+		saveButton.childElementCount < 1 &&
+		( saveButton.innerText === __( 'Save draft' ) ||
+			saveButton.innerText === __( 'Save as pending' ) )
 	) {
 		saveButton.innerText = __( 'Save' );
 	}
