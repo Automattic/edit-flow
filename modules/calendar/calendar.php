@@ -321,6 +321,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 					[ 'wp-components' ],
 					$asset['version']
 				);
+				wp_style_add_data( 'edit-flow-calendar-react-css', 'rtl', 'replace' );
 			}
 		}
 
@@ -355,6 +356,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 					$asset['version'],
 					true
 				);
+				wp_set_script_translations( 'edit-flow-calendar-react-js', 'edit-flow' );
 
 				$js_libraries = array(
 					'jquery',

@@ -389,6 +389,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				$asset['version'],
 				true
 			);
+			wp_set_script_translations( 'edit-flow-block-custom-status-script', 'edit-flow' );
 
 			/**
 			 * Filters the custom statuses offered in the status dropdown.
@@ -427,6 +428,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				[],
 				$asset['version']
 			);
+			wp_style_add_data( 'edit-flow-block-custom-status-styles', 'rtl', 'replace' );
 		}
 
 		/**

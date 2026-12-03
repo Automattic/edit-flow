@@ -49,7 +49,11 @@ const NUM_WEEKS_OPTIONS = new Array( EF_CALENDAR.NUM_WEEKS.MAX )
 	.fill( null )
 	.map( ( value, index ) => ( {
 		value: index + 1,
-		label: sprintf( _n( '%d week', '%d weeks', index + 1, 'text-domain' ), index + 1 ),
+		label: sprintf(
+			/* translators: %d: number of weeks */
+			_n( '%d week', '%d weeks', index + 1, 'edit-flow' ),
+			index + 1
+		),
 	} ) );
 
 const INITIAL_CATEGORY = EF_CALENDAR.CATEGORIES.filter(
