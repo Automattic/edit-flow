@@ -354,4 +354,27 @@ class StoryBudgetTest extends TestCase {
 		$this->assertContains( $last_day, $ids );
 		$this->assertNotContains( $day_after, $ids, 'A 3 day range starting on 1 March ends on 3 March.' );
 	}
+
+	/**
+	 * The Last Modified column shows how long ago the post was last modified, not
+	 * how long ago it was dated.
+	 */
+	public function test_last_modified_column_uses_the_modified_date(): void {
+		global $edit_flow, $wpdb;
+
+		$post_id = self::factory()->post->create( array( 'post_date' => '2020-01-01 12:00:00' ) );
+		$wpdb->update(
+			$wpdb->posts,
+			array(
+				'post_modified'     => get_date_from_gmt( gmdate( 'Y-m-d H:i:s', time() - 3 * HOUR_IN_SECONDS ) ),
+				'post_modified_gmt' => gmdate( 'Y-m-d H:i:s', time() - 3 * HOUR_IN_SECONDS ),
+			),
+			array( 'ID' => $post_id )
+		);
+		clean_post_cache( $post_id );
+
+		$output = $edit_flow->story_budget->term_column_default( get_post( $post_id ), 'post_modified', null );
+
+		$this->assertSame( '3 hours ago', $output );
+	}
 }

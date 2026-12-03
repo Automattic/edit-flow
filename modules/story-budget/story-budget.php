@@ -846,7 +846,7 @@ class EF_Story_Budget extends EF_Module {
 				return $output;
 			case 'post_modified':
 				// translators: %s: human-readable time difference.
-				return sprintf( esc_html__( '%s ago', 'edit-flow' ), human_time_diff( get_the_time( 'U', $post->ID ), current_time( 'timestamp' ) ) ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- Used for relative time display.
+				return sprintf( esc_html__( '%s ago', 'edit-flow' ), human_time_diff( (int) get_post_modified_time( 'U', true, $post ), time() ) );
 			default:
 				break;
 		}
