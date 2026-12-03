@@ -229,6 +229,18 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 		 * @return void
 		 */
 		public function maybe_output_comment_meta( $comment_id ) {
+			/**
+			 * Filters whether editorial comments record and show who was notified about them.
+			 *
+			 * Only applies while the Notifications module is enabled. Runs when a comment is
+			 * saved, to decide whether to store the list, and when each comment is shown, to
+			 * decide whether to show it. Return the same value in both places. Returning
+			 * false doesn't stop notifications being sent.
+			 *
+			 * @since 0.8.3
+			 *
+			 * @param bool $show Whether to record and show who was notified. Default true.
+			 */
 			if ( ! $this->module_enabled( 'notifications' ) || ! apply_filters( 'ef_editorial_comments_show_notified_users', true ) ) {
 				return;
 			}
@@ -300,10 +312,10 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 					 * By default, email addresses are hidden for privacy.
 					 * Return true to show a mailto: link for the comment author.
 					 *
-					 * @since 0.10.1
+					 * @since 0.10.0
 					 *
-					 * @param bool $show_email Whether to show the email link. Default false.
-					 * @param int  $user_id    The comment author's user ID.
+					 * @param bool   $show_email Whether to show the email link. Default false.
+					 * @param string $user_id    The comment author's user ID, as a numeric string.
 					 */
 					$show_email_link = apply_filters( 'ef_editorial_comment_show_email_link', false, $comment->user_id );
 					$comment_author  = $show_email_link
@@ -416,6 +428,18 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 					'comment_approved'     => self::comment_type,
 				);
 
+				/**
+				 * Filters the data for a new editorial comment before it is saved.
+				 *
+				 * Runs after the request has been checked, just before wp_insert_comment().
+				 * The data isn't sanitized again, so sanitize anything added or changed. Keep
+				 * 'comment_type' and 'comment_approved' as they are, or the comment won't show
+				 * in the Editorial Comments box.
+				 *
+				 * @since 0.6.1
+				 *
+				 * @param array $data Comment data for wp_insert_comment().
+				 */
 				$data = apply_filters( 'ef_pre_insert_editorial_comment', $data );
 
 				// Insert comment.
@@ -423,6 +447,7 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 				$comment    = get_comment( $comment_id );
 
 				// Save the list of notified users/usergroups.
+				/** This filter is documented in modules/editorial-comments/editorial-comments.php */
 				if ( $this->module_enabled( 'notifications' ) && apply_filters( 'ef_editorial_comments_show_notified_users', true ) ) {
 					$notification = isset( $_POST['notification'] ) ? sanitize_text_field( $_POST['notification'] ) : '';
 
@@ -433,6 +458,17 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 
 				// Register actions - will be used to set up notifications and other modules can hook into this.
 				if ( $comment_id ) {
+					/**
+					 * Fires after an editorial comment is saved.
+					 *
+					 * Runs after the list of people notified has been stored with the comment,
+					 * inside an admin-ajax request, so don't print anything. Notifications uses
+					 * this action to send its emails.
+					 *
+					 * @since 0.6.1
+					 *
+					 * @param WP_Comment $comment The new comment.
+					 */
 					do_action( 'ef_post_insert_editorial_comment', $comment );
 				}
 
