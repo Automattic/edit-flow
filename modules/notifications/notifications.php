@@ -800,145 +800,170 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			$ignored_statuses = apply_filters( 'ef_notification_ignored_statuses', [ $old_status, 'inherit', 'auto-draft' ], $post->post_type );
 
 			if ( ! in_array( $new_status, $ignored_statuses ) ) {
-
-				// Get current user.
-				$current_user = wp_get_current_user();
-
-				$post_author = get_userdata( $post->post_author );
-
-				$blogname = get_option( 'blogname' );
-
-				$body = '';
-
-				$post_id    = $post->ID;
-				$post_title = ef_draft_or_post_title( $post_id );
-				$post_type  = get_post_type_object( $post->post_type )->labels->singular_name;
-
-				if ( 0 != $current_user->ID ) {
-					$current_user_display_name = $current_user->display_name;
-				} else {
-					$current_user_display_name = __( 'WordPress Scheduler', 'edit-flow' );
-				}
-
-				$old_status_post_obj      = get_post_status_object( $old_status );
-				$new_status_post_obj      = get_post_status_object( $new_status );
-				$old_status_friendly_name = '';
-				$new_status_friendly_name = '';
-
-				/*
-				 * The get_post_status_object() function will return null for certain statuses (i.e., 'new').
-				 * The mega if/else block below should catch all cases, but just in case, we
-				 * make sure to at least set $old_status_friendly_name and $new_status_friendly_name
-				 * to an empty string to ensure they're at least set.
-				 *
-				 * Then, we attempt to set them to a sensible default before we start the
-				 * mega if/else block.
-				 */
-				if ( ! is_null( $old_status_post_obj ) ) {
-					$old_status_friendly_name = $old_status_post_obj->label;
-				}
-
-				if ( ! is_null( $new_status_post_obj ) ) {
-					$new_status_friendly_name = $new_status_post_obj->label;
-				}
-
-				// Email subject and first line of body.
-				// Set message subjects according to what action is being taken on the Post.
-				if ( 'new' == $old_status || 'auto-draft' == $old_status ) {
-					$old_status_friendly_name = _x( 'New', 'post status', 'edit-flow' );
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] Created: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was created by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
-				} elseif ( 'trash' == $new_status ) {
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] Moved to the trash: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was moved to the trash by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
-				} elseif ( 'trash' == $old_status ) {
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] Restored from the trash: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was restored from the trash by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
-				} elseif ( 'future' == $new_status ) {
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] Scheduled: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. scheduled date  */
-					$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was scheduled by %4$s. It will be published on %5$s.', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name, $this->get_scheduled_datetime( $post ) ) . "\r\n";
-				} elseif ( 'publish' == $new_status ) {
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] Published: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was published by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
-				} elseif ( 'publish' == $old_status ) {
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] Unpublished: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was unpublished by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
-				} else {
-					/* translators: 1: site name, 2: post type, 3. post title */
-					$subject = sprintf( __( '[%1$s] Status changed: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
-					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
-					$body .= sprintf( __( 'The status of "%3$s" (%1$s #%2$s) was changed by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
-				}
-
-				/* translators: 1: date, 2: time, 3: timezone */
-				$body .= sprintf( __( 'This action was taken on %1$s at %2$s %3$s', 'edit-flow' ), date_i18n( get_option( 'date_format' ) ), date_i18n( get_option( 'time_format' ) ), get_option( 'timezone_string' ) ) . "\r\n";
-
-				// Email body.
-				$body .= "\r\n";
-				/* translators: 1: old status, 2: new status */
-				$body .= sprintf( __( '%1$s => %2$s', 'edit-flow' ), $old_status_friendly_name, $new_status_friendly_name );
-				$body .= "\r\n\r\n";
-
-				$body .= "--------------------\r\n\r\n";
-
-				/* translators: 1: post type */
-				$body .= sprintf( __( '== %s Details ==', 'edit-flow' ), $post_type ) . "\r\n";
-				/* translators: 1: post title */
-				$body .= sprintf( __( 'Title: %s', 'edit-flow' ), $post_title ) . "\r\n";
-				if ( ! empty( $post_author ) ) {
-					/* translators: 1: author name */
-					$body .= sprintf( __( 'Author: %1$s', 'edit-flow' ), $post_author->display_name ) . "\r\n";
-				}
-
-				$edit_link = $this->get_notification_edit_link( $post_id );
-				if ( '' === $edit_link ) {
+				$email = $this->get_status_change_email( $new_status, $old_status, $post );
+				if ( ! $email ) {
 					return;
 				}
 
-				if ( 'publish' != $new_status ) {
-					$view_link = add_query_arg( [ 'preview' => 'true' ], wp_get_shortlink( $post_id ) );
-				} else {
-					$permalink = get_permalink( $post_id );
-					if ( is_null( $permalink ) ) {
-						return;
+				$this->send_email(
+					'status-change',
+					$post,
+					$email['subject'],
+					$email['body'],
+					'',
+					function () use ( $new_status, $old_status, $post ) {
+						return $this->get_status_change_email( $new_status, $old_status, $post );
 					}
-
-					$view_link = htmlspecialchars_decode( $permalink );
-				}
-
-				$body .= "\r\n";
-				$body .= __( '== Actions ==', 'edit-flow' ) . "\r\n";
-				/* translators: 1: edit link */
-				$body .= sprintf( __( 'Add editorial comment: %s', 'edit-flow' ), $edit_link . '#editorialcomments/add' ) . "\r\n";
-				/* translators: 1: edit link */
-				$body .= sprintf( __( 'Edit: %s', 'edit-flow' ), $edit_link ) . "\r\n";
-				/* translators: 1: view link */
-				$body .= sprintf( __( 'View: %s', 'edit-flow' ), $view_link ) . "\r\n";
-
-				$body .= $this->get_notification_footer( $post );
-
-				$this->send_email( 'status-change', $post, $subject, $body );
+				);
 
 				if ( 'on' === $this->module->options->send_to_webhook ) {
 					/* translators: 1: user name, 2: post type, 3: post id, 4: edit link, 5: post title, 6: old status, 7: new status */
 					$format = __( '*%1$s* changed the status of *%2$s #%3$s - <%4$s|%5$s>* from *%6$s* to *%7$s*', 'edit-flow' );
-					$text   = sprintf( $format, $current_user_display_name, $post_type, $post_id, $edit_link, $post_title, $old_status_friendly_name, $new_status_friendly_name );
+					$text   = sprintf( $format, $email['current_user_display_name'], $email['post_type'], $post->ID, $email['edit_link'], $email['post_title'], $email['old_status_friendly_name'], $email['new_status_friendly_name'] );
 
-					$this->send_to_webhook( $text, 'status-change', $current_user, $post );
+					$this->send_to_webhook( $text, 'status-change', wp_get_current_user(), $post );
 				}
 			}
+		}
+
+		/**
+		 * Build the subject and body of a status change email, in the current locale.
+		 *
+		 * @param string  $new_status New post status.
+		 * @param string  $old_status Old post status.
+		 * @param WP_Post $post       The post.
+		 * @return array|null The subject, the body and the parts the webhook text reuses, or null if the post has no edit or view link.
+		 */
+		private function get_status_change_email( $new_status, $old_status, $post ) {
+			// Get current user.
+			$current_user = wp_get_current_user();
+
+			$post_author = get_userdata( $post->post_author );
+
+			$blogname = get_option( 'blogname' );
+
+			$body = '';
+
+			$post_id    = $post->ID;
+			$post_title = ef_draft_or_post_title( $post_id );
+			$post_type  = get_post_type_object( $post->post_type )->labels->singular_name;
+
+			if ( 0 != $current_user->ID ) {
+				$current_user_display_name = $current_user->display_name;
+			} else {
+				$current_user_display_name = __( 'WordPress Scheduler', 'edit-flow' );
+			}
+
+			$old_status_post_obj      = get_post_status_object( $old_status );
+			$new_status_post_obj      = get_post_status_object( $new_status );
+			$old_status_friendly_name = '';
+			$new_status_friendly_name = '';
+
+			/*
+			 * The get_post_status_object() function will return null for certain statuses (i.e., 'new').
+			 * The mega if/else block below should catch all cases, but just in case, we
+			 * make sure to at least set $old_status_friendly_name and $new_status_friendly_name
+			 * to an empty string to ensure they're at least set.
+			 *
+			 * Then, we attempt to set them to a sensible default before we start the
+			 * mega if/else block.
+			 */
+			if ( ! is_null( $old_status_post_obj ) ) {
+				$old_status_friendly_name = $old_status_post_obj->label;
+			}
+
+			if ( ! is_null( $new_status_post_obj ) ) {
+				$new_status_friendly_name = $new_status_post_obj->label;
+			}
+
+			// Email subject and first line of body.
+			// Set message subjects according to what action is being taken on the Post.
+			if ( 'new' == $old_status || 'auto-draft' == $old_status ) {
+				$old_status_friendly_name = _x( 'New', 'post status', 'edit-flow' );
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Created: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
+				$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was created by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+			} elseif ( 'trash' == $new_status ) {
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Moved to the trash: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
+				$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was moved to the trash by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+			} elseif ( 'trash' == $old_status ) {
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Restored from the trash: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
+				$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was restored from the trash by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+			} elseif ( 'future' == $new_status ) {
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Scheduled: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name, 5. scheduled date  */
+				$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was scheduled by %4$s. It will be published on %5$s.', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name, $this->get_scheduled_datetime( $post ) ) . "\r\n";
+			} elseif ( 'publish' == $new_status ) {
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Published: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
+				$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was published by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+			} elseif ( 'publish' == $old_status ) {
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Unpublished: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
+				$body .= sprintf( __( '"%3$s" (%1$s #%2$s) was unpublished by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+			} else {
+				/* translators: 1: site name, 2: post type, 3. post title */
+				$subject = sprintf( __( '[%1$s] Status changed: "%3$s" (%2$s)', 'edit-flow' ), $blogname, $post_type, $post_title );
+				/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
+				$body .= sprintf( __( 'The status of "%3$s" (%1$s #%2$s) was changed by %4$s', 'edit-flow' ), $post_type, $post_id, $post_title, $current_user_display_name ) . "\r\n";
+			}
+
+			/* translators: 1: date, 2: time, 3: timezone */
+			$body .= sprintf( __( 'This action was taken on %1$s at %2$s %3$s', 'edit-flow' ), date_i18n( get_option( 'date_format' ) ), date_i18n( get_option( 'time_format' ) ), get_option( 'timezone_string' ) ) . "\r\n";
+
+			// Email body.
+			$body .= "\r\n";
+			/* translators: 1: old status, 2: new status */
+			$body .= sprintf( __( '%1$s => %2$s', 'edit-flow' ), $old_status_friendly_name, $new_status_friendly_name );
+			$body .= "\r\n\r\n";
+
+			$body .= "--------------------\r\n\r\n";
+
+			/* translators: 1: post type */
+			$body .= sprintf( __( '== %s Details ==', 'edit-flow' ), $post_type ) . "\r\n";
+			/* translators: 1: post title */
+			$body .= sprintf( __( 'Title: %s', 'edit-flow' ), $post_title ) . "\r\n";
+			if ( ! empty( $post_author ) ) {
+				/* translators: 1: author name */
+				$body .= sprintf( __( 'Author: %1$s', 'edit-flow' ), $post_author->display_name ) . "\r\n";
+			}
+
+			$edit_link = $this->get_notification_edit_link( $post_id );
+			if ( '' === $edit_link ) {
+				return null;
+			}
+
+			if ( 'publish' != $new_status ) {
+				$view_link = add_query_arg( [ 'preview' => 'true' ], wp_get_shortlink( $post_id ) );
+			} else {
+				$permalink = get_permalink( $post_id );
+				if ( is_null( $permalink ) ) {
+					return null;
+				}
+
+				$view_link = htmlspecialchars_decode( $permalink );
+			}
+
+			$body .= "\r\n";
+			$body .= __( '== Actions ==', 'edit-flow' ) . "\r\n";
+			/* translators: 1: edit link */
+			$body .= sprintf( __( 'Add editorial comment: %s', 'edit-flow' ), $edit_link . '#editorialcomments/add' ) . "\r\n";
+			/* translators: 1: edit link */
+			$body .= sprintf( __( 'Edit: %s', 'edit-flow' ), $edit_link ) . "\r\n";
+			/* translators: 1: view link */
+			$body .= sprintf( __( 'View: %s', 'edit-flow' ), $view_link ) . "\r\n";
+
+			$body .= $this->get_notification_footer( $post );
+
+			return compact( 'subject', 'body', 'current_user_display_name', 'post_type', 'edit_link', 'post_title', 'old_status_friendly_name', 'new_status_friendly_name' );
 		}
 
 		/**
@@ -1001,16 +1026,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				return false;
 			}
 
-			$user         = get_userdata( $post->post_author );
 			$current_user = wp_get_current_user();
-
-			$post_id    = $post->ID;
-			$post_type  = get_post_type_object( $post->post_type )->labels->singular_name;
-			$post_title = ef_draft_or_post_title( $post_id );
-
-			// Fetch the text list of people who were notified from comment meta.
-			// @see EF_Editorial_Comments->maybe_output_comment_meta().
-			$notification_list = get_comment_meta( $comment->comment_ID, 'notification_list', true );
 
 			// Set user to follow post, but make it filterable.
 			/** This filter is documented in modules/notifications/notifications.php */
@@ -1023,6 +1039,50 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			if ( apply_filters( 'ef_notification_auto_subscribe_post_author', true, 'comment' ) ) {
 				$this->follow_post_user( $post, (int) $post->post_author );
 			}
+
+			$email = $this->get_comment_email( $comment, $post );
+			if ( ! $email ) {
+				return;
+			}
+
+			$this->send_email(
+				'comment',
+				$post,
+				$email['subject'],
+				$email['body'],
+				'',
+				function () use ( $comment, $post ) {
+					return $this->get_comment_email( $comment, $post );
+				}
+			);
+
+			if ( 'on' === $this->module->options->send_to_webhook ) {
+				/* translators: 1: comment author, 2: post type, 3: post id, 4: edit link, 5: post title */
+				$format  = __( '*%1$s* left a comment on *%2$s #%3$s - <%4$s|%5$s>*', 'edit-flow' ) . "\n\n";
+				$format .= '%6$s';
+				$text    = sprintf( $format, $comment->comment_author, $email['post_type'], $post->ID, $email['edit_link'], $email['post_title'], $comment->comment_content );
+
+				$this->send_to_webhook( $text, 'comment', $current_user, $comment );
+			}
+		}
+
+		/**
+		 * Build the subject and body of an editorial comment email, in the current locale.
+		 *
+		 * @param WP_Comment $comment The editorial comment.
+		 * @param WP_Post    $post    The post the comment belongs to.
+		 * @return array|null The subject, the body and the parts the webhook text reuses, or null if the post has no edit or view link.
+		 */
+		private function get_comment_email( $comment, $post ) {
+			$current_user = wp_get_current_user();
+
+			$post_id    = $post->ID;
+			$post_type  = get_post_type_object( $post->post_type )->labels->singular_name;
+			$post_title = ef_draft_or_post_title( $post_id );
+
+			// Fetch the text list of people who were notified from comment meta.
+			// @see EF_Editorial_Comments->maybe_output_comment_meta().
+			$notification_list = get_comment_meta( $comment->comment_ID, 'notification_list', true );
 
 			$blogname = get_option( 'blogname' );
 
@@ -1045,12 +1105,12 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 
 			$edit_link = $this->get_notification_edit_link( $post_id );
 			if ( '' === $edit_link ) {
-				return;
+				return null;
 			}
 
 			$permalink = get_permalink( $post_id );
 			if ( is_null( $permalink ) ) {
-				return;
+				return null;
 			}
 
 			$view_link = htmlspecialchars_decode( $permalink );
@@ -1071,16 +1131,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 
 			$body .= $this->get_notification_footer( $post );
 
-			$this->send_email( 'comment', $post, $subject, $body );
-
-			if ( 'on' === $this->module->options->send_to_webhook ) {
-				/* translators: 1: comment author, 2: post type, 3: post id, 4: edit link, 5: post title */
-				$format  = __( '*%1$s* left a comment on *%2$s #%3$s - <%4$s|%5$s>*', 'edit-flow' ) . "\n\n";
-				$format .= '%6$s';
-				$text    = sprintf( $format, $comment->comment_author, $post_type, $post_id, $edit_link, $post_title, $comment->comment_content );
-
-				$this->send_to_webhook( $text, 'comment', $current_user, $comment );
-			}
+			return compact( 'subject', 'body', 'post_type', 'edit_link', 'post_title' );
 		}
 
 		/**
@@ -1105,13 +1156,16 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 		/**
 		 * Send email notification.
 		 *
-		 * @param string  $action          The notification action type.
-		 * @param WP_Post $post            The post object.
-		 * @param string  $subject         The email subject.
-		 * @param string  $message         The email message body.
-		 * @param string  $message_headers Optional email headers.
+		 * @param string        $action          The notification action type.
+		 * @param WP_Post       $post            The post object.
+		 * @param string        $subject         The email subject.
+		 * @param string        $message         The email message body.
+		 * @param string        $message_headers Optional email headers.
+		 * @param callable|null $compose   Optional. Returns an array with 'subject' and 'body' keys built in the
+		 *                                 current locale. When given, each recipient gets the email in their own
+		 *                                 language; $subject and $message are used for the current locale.
 		 */
-		public function send_email( $action, $post, $subject, $message, $message_headers = '' ) {
+		public function send_email( $action, $post, $subject, $message, $message_headers = '', $compose = null ) {
 
 			// Get list of email recipients -- set them CC.
 			$recipients = $this->_get_notification_recipients( $post, true );
@@ -1119,6 +1173,53 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			if ( $recipients && ! is_array( $recipients ) ) {
 				$recipients = explode( ',', $recipients );
 			}
+
+			if ( $compose && $recipients ) {
+				foreach ( $this->group_recipients_by_locale( $recipients ) as $locale => $locale_recipients ) {
+					// switch_to_locale() returns false for the current locale, which $subject and $message are already in.
+					$switched = switch_to_locale( $locale );
+					$email    = $switched ? call_user_func( $compose ) : null;
+					// The email filters run in the recipient's locale too.
+					$this->send_email_to( $locale_recipients, $action, $post, $email['subject'] ?? $subject, $email['body'] ?? $message, $message_headers );
+					if ( $switched ) {
+						restore_previous_locale();
+					}
+				}
+				return;
+			}
+
+			$this->send_email_to( $recipients, $action, $post, $subject, $message, $message_headers );
+		}
+
+		/**
+		 * Group email addresses by the locale of the user they belong to.
+		 *
+		 * An address with no user, such as the admin email, gets the site locale.
+		 *
+		 * @param string[] $recipients Email addresses.
+		 * @return array<string, string[]> Email addresses keyed by locale.
+		 */
+		private function group_recipients_by_locale( $recipients ) {
+			$groups = [];
+			foreach ( $recipients as $recipient ) {
+				$user                = get_user_by( 'email', trim( $recipient ) );
+				$locale              = $user ? get_user_locale( $user ) : get_locale();
+				$groups[ $locale ][] = $recipient;
+			}
+			return $groups;
+		}
+
+		/**
+		 * Filter a notification email and send it, or schedule it, to the given recipients.
+		 *
+		 * @param string[]|string $recipients      Email addresses.
+		 * @param string          $action          The notification action type.
+		 * @param WP_Post         $post            The post object.
+		 * @param string          $subject         The email subject.
+		 * @param string          $message         The email message body.
+		 * @param string          $message_headers Email headers.
+		 */
+		private function send_email_to( $recipients, $action, $post, $subject, $message, $message_headers ) {
 
 			/**
 			 * Filters the subject line of a notification email.

@@ -101,6 +101,8 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 
 			// Register custom statuses as a taxonomy.
 			$this->register_custom_statuses();
+			// Switching locale, as notifications do for each recipient, makes core register draft and pending again.
+			add_action( 'change_locale', [ $this, 'register_custom_statuses' ], 20 );
 
 			// Register our settings.
 			add_action( 'admin_init', [ $this, 'register_settings' ] );
