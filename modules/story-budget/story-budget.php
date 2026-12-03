@@ -981,7 +981,7 @@ class EF_Story_Budget extends EF_Module {
 
 			if ( isset( $_GET['trashed'] ) && (int) $_GET['trashed'] ) {
 				// translators: %d is the number of posts trashed.
-				printf( esc_html( _n( '%d item moved to the trash.', '%d items moved to the trash.', (int) $_GET['trashed'], 'edit-flow' ) ), esc_html( number_format_i18n( (int) $_GET['trashed'] ) ) );
+				printf( esc_html( _n( '%d item moved to the trash.', '%d items moved to the trash.', (int) $_GET['trashed'], 'edit-flow' ) ), (int) $_GET['trashed'] );
 
 				// Only build an Undo link when there are numeric ids to restore.
 				$ids_raw  = isset( $_GET['ids'] ) ? sanitize_text_field( wp_unslash( $_GET['ids'] ) ) : '';
@@ -1006,7 +1006,7 @@ class EF_Story_Budget extends EF_Module {
 
 			if ( isset( $_GET['untrashed'] ) && (int) $_GET['untrashed'] ) {
 				// translators: %d is the number of posts restored from the trash.
-				printf( esc_html( _n( '%d item restored from the Trash.', '%d items restored from the Trash.', (int) $_GET['untrashed'], 'edit-flow' ) ), esc_html( number_format_i18n( (int) $_GET['untrashed'] ) ) );
+				printf( esc_html( _n( '%d item restored from the Trash.', '%d items restored from the Trash.', (int) $_GET['untrashed'], 'edit-flow' ) ), (int) $_GET['untrashed'] );
 				unset( $_GET['undeleted'] );
 			}
 
@@ -1218,8 +1218,8 @@ class EF_Story_Budget extends EF_Module {
 					// translators: %s is the taxonomy name (e.g., "category", "tag").
 					echo '<span class="screen-reader-text">' . esc_html( sprintf( __( 'Filter by %s', 'edit-flow' ), $taxonomy_obj->labels->singular_name ) ) . '</span>';
 					$dropdown_args = array(
-						// translators: %s is the taxonomy name (e.g., "categories", "tags").
-						'show_option_all' => sprintf( __( 'View all %s', 'edit-flow' ), strtolower( $taxonomy_obj->labels->name ) ),
+						// translators: %s is the taxonomy name (e.g., "Categories", "Tags").
+						'show_option_all' => sprintf( __( 'View all %s', 'edit-flow' ), $taxonomy_obj->labels->name ),
 						'hide_empty'      => 0,
 						'hierarchical'    => $taxonomy_obj->hierarchical,
 						'show_count'      => 0,

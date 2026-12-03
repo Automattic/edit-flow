@@ -256,6 +256,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 					'no_email'        => esc_html__( 'No Email', 'edit-flow' ),
 					'post_author'     => esc_html__( 'Post Author', 'edit-flow' ),
 					'auto_subscribed' => esc_html__( 'Auto-subscribed', 'edit-flow' ),
+					'error_reload'    => esc_html__( 'There was an error. Please reload the page.', 'edit-flow' ),
 				];
 
 				// Add post author info if we're on a post edit screen.
@@ -418,9 +419,9 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			<div id="ef-post_following_box">
 				<a name="subscriptions"></a>
 
-				<p><?php _e( 'Select the users and user groups that should receive email notifications when the status of this post is updated or when an editorial comment is added.', 'edit-flow' ); ?></p>
+				<p><?php esc_html_e( 'Select the users and user groups that should receive email notifications when the status of this post is updated or when an editorial comment is added.', 'edit-flow' ); ?></p>
 				<div id="ef-post_following_users_box">
-					<h4><?php _e( 'Users', 'edit-flow' ); ?></h4>
+					<h4><?php esc_html_e( 'Users', 'edit-flow' ); ?></h4>
 					<?php
 					$followers        = $this->get_following_users( $post->ID, 'id' );
 					$select_form_args = [
@@ -432,7 +433,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 
 				<?php if ( $this->module_enabled( 'user_groups' ) && in_array( $this->get_current_post_type(), $this->get_post_types_for_module( $edit_flow->user_groups->module ) ) ) : ?>
 				<div id="ef-post_following_usergroups_box">
-					<h4><?php _e( 'User Groups', 'edit-flow' ); ?></h4>
+					<h4><?php esc_html_e( 'User Groups', 'edit-flow' ); ?></h4>
 					<?php
 					$following_usergroups = $this->get_following_usergroups( $post->ID, 'ids' );
 					$edit_flow->user_groups->usergroups_select_form( $following_usergroups );
@@ -844,7 +845,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 				// Email subject and first line of body.
 				// Set message subjects according to what action is being taken on the Post.
 				if ( 'new' == $old_status || 'auto-draft' == $old_status ) {
-					$old_status_friendly_name = 'New';
+					$old_status_friendly_name = _x( 'New', 'post status', 'edit-flow' );
 					/* translators: 1: site name, 2: post type, 3. post title */
 					$subject = sprintf( __( '[%1$s] New %2$s Created: "%3$s"', 'edit-flow' ), $blogname, $post_type, $post_title );
 					/* translators: 1: post type, 2: post id, 3. post title, 4. user name */
@@ -1038,7 +1039,8 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			// Insert the notification list from comment meta.
 			// @see EF_Editorial_Comments->maybe_output_comment_meta().
 			if ( $notification_list ) {
-				$body .= esc_html__( 'Notified', 'edit-flow' ) . ': ' . esc_html( $notification_list ) . "\n";
+				/* translators: %s: list of notified users and groups */
+				$body .= sprintf( __( 'Notified: %s', 'edit-flow' ), $notification_list ) . "\n";
 			}
 
 			$edit_link = $this->get_notification_edit_link( $post_id );
@@ -1073,7 +1075,7 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			$this->send_email( 'comment', $post, $subject, $body );
 
 			if ( 'on' === $this->module->options->send_to_webhook ) {
-				/* translators: 1: comment author, 2: post type, 3: post id, 4: edit link, 5: post title, 6: comment content */
+				/* translators: 1: comment author, 2: post type, 3: post id, 4: edit link, 5: post title */
 				$format  = __( '*%1$s* left a comment on *%2$s #%3$s - <%4$s|%5$s>*', 'edit-flow' ) . "\n\n";
 				$format .= '%6$s';
 				$text    = sprintf( $format, $comment->comment_author, $post_type, $post_id, $edit_link, $post_title, $comment->comment_content );
@@ -1094,9 +1096,8 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 			/* translators: 1: post title */
 			$body .= sprintf( __( 'You are receiving this email because you are subscribed to "%s".', 'edit-flow' ), ef_draft_or_post_title( $post->ID ) );
 			$body .= "\r\n";
-			// phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date -- Intentional use for email timestamp.
 			/* translators: 1: date */
-			$body .= sprintf( __( 'This email was sent %s.', 'edit-flow' ), date( 'r' ) );
+			$body .= sprintf( __( 'This email was sent %s.', 'edit-flow' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
 			$body .= "\r\n \r\n";
 			$body .= get_option( 'blogname' ) . ' | ' . get_bloginfo( 'url' ) . ' | ' . admin_url( '/' ) . "\r\n";
 			return $body;

@@ -4,6 +4,7 @@
  * External dependencies
  */
 import { Button, IconButton } from '@wordpress/components';
+import { __ } from '@wordpress/i18n';
 import classnames from 'classnames';
 import Downshift from 'downshift';
 import { matchSorter } from 'match-sorter';
@@ -62,7 +63,7 @@ const ComboBox = ( {
 	buttonCloseLabel,
 	buttonClearLabel,
 	items,
-	noMatchText = 'No items match',
+	noMatchText = __( 'No items match', 'edit-flow' ),
 	onInputBlur,
 	...comboboxPropsRest
 } ) => {

@@ -7,6 +7,7 @@
  * Version: 0.11.1
  * Requires at least: 6.4
  * Requires PHP: 7.4
+ * Text Domain: edit-flow
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  *
@@ -460,6 +461,7 @@ class edit_flow {
 			array(
 				'all'      => esc_html__( 'All', 'edit-flow' ),
 				'selected' => esc_html__( 'Selected', 'edit-flow' ),
+				'search'   => esc_html__( 'Search…', 'edit-flow' ),
 			)
 		);
 	}

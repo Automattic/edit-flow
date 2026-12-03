@@ -240,7 +240,7 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 								<a href="<?php echo esc_url( $filter_link ); ?>">
 									<?php
 									$slug = $status->slug;
-									echo esc_html( $post_count->$slug );
+									echo esc_html( number_format_i18n( $post_count->$slug ?? 0 ) );
 									?>
 								</a>
 							</td>
@@ -253,7 +253,7 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 				</tbody>
 			</table>
 				<?php if ( isset( $edit_custom_status_url ) ) : ?>
-				<span class="small"><a href="<?php echo esc_url( $edit_custom_status_url ); ?>"><?php _e( 'Edit Custom Statuses', 'edit-flow' ); ?></a></span>
+				<span class="small"><a href="<?php echo esc_url( $edit_custom_status_url ); ?>"><?php esc_html_e( 'Edit Custom Statuses', 'edit-flow' ); ?></a></span>
 			<?php endif; ?>
 		</div>
 			<?php
@@ -279,7 +279,12 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 					?>
 					<li>
 						<h4><a href="<?php echo esc_url( $url ); ?>" title="<?php esc_attr_e( 'Edit this post', 'edit-flow' ); ?>"><?php echo esc_html( $title ); ?></a></h4>
-						<span class="ef-myposts-timestamp"><?php esc_html_e( 'This post was last updated on', 'edit-flow' ); ?> <?php echo esc_html( get_the_time( 'F j, Y \\a\\t g:i a', $post ) ); ?></span>
+						<span class="ef-myposts-timestamp">
+						<?php
+						/* translators: 1: date, 2: time */
+						echo esc_html( sprintf( __( 'This post was last updated on %1$s at %2$s', 'edit-flow' ), get_the_time( get_option( 'date_format' ), $post ), get_the_time( get_option( 'time_format' ), $post ) ) );
+						?>
+						</span>
 					</li>
 				<?php endforeach; ?>
 			<?php else : ?>

@@ -334,19 +334,18 @@ if ( ! class_exists( 'EF_Settings' ) ) {
 						if ( 'off' == $mod_data->options->enabled ) {
 							echo ' hidden" style="display:none;';
 						}
-						// phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- Dynamic configure link text.
-						echo '">' . esc_html__( $mod_data->configure_link_text, 'edit-flow' ) . '</a>';
+						echo '">' . esc_html( $mod_data->configure_link_text ) . '</a>';
 					}
 					echo '<input type="submit" class="button-primary button enable-disable-edit-flow-module"';
 					if ( 'on' == $mod_data->options->enabled ) {
 						echo ' style="display:none;"';
 					}
-					echo ' value="' . esc_textarea( __( 'Enable', 'edit-flow' ) ) . '" />';
+					echo ' value="' . esc_attr__( 'Enable', 'edit-flow' ) . '" />';
 					echo '<input type="submit" class="button-secondary button-remove button enable-disable-edit-flow-module"';
 					if ( 'off' == $mod_data->options->enabled ) {
 						echo ' style="display:none;"';
 					}
-					echo ' value="' . esc_textarea( __( 'Disable', 'edit-flow' ) ) . '" />';
+					echo ' value="' . esc_attr__( 'Disable', 'edit-flow' ) . '" />';
 					echo '</p>';
 					wp_nonce_field( 'change-edit-flow-module-nonce', 'change-module-nonce-' . $mod_data->slug, false );
 					echo '</form>';

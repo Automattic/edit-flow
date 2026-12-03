@@ -98,8 +98,8 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 
 			wp_enqueue_script( 'edit_flow-post_comment', $this->module_url . 'lib/editorial-comments.js', array( 'jquery', 'wp-ajax-response' ), EDIT_FLOW_VERSION, true );
 			wp_localize_script( 'edit_flow-post_comment', '__ef_localize_post_comment', array(
-				'and'           => esc_html__( 'and', 'edit-flow' ),
 				'none_notified' => esc_html__( 'No one will be notified.', 'edit-flow' ),
+				'empty_comment' => esc_html__( 'Please enter a comment.', 'edit-flow' ),
 			) );
 
 			wp_enqueue_style( 'edit-flow-editorial-comments-css', $this->module_url . 'lib/editorial-comments.css', false, EDIT_FLOW_VERSION, 'all' );
@@ -170,7 +170,7 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 				<?php
 				else :
 					?>
-				<p><?php _e( 'You can add editorial comments to a post once you\'ve saved it for the first time.', 'edit-flow' ); ?></p>
+				<p><?php esc_html_e( 'You can add editorial comments to a post once you\'ve saved it for the first time.', 'edit-flow' ); ?></p>
 					<?php
 				endif;
 				?>
@@ -187,7 +187,7 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 			global $post;
 
 			?>
-		<a href="#" id="ef-comment_respond" onclick="editorialCommentReply.open();return false;" class="button-primary alignright hide-if-no-js" title=" <?php _e( 'Respond to this post', 'edit-flow' ); ?>"><span><?php _e( 'Respond to this post', 'edit-flow' ); ?></span></a>
+		<a href="#" id="ef-comment_respond" onclick="editorialCommentReply.open();return false;" class="button-primary alignright hide-if-no-js" title="<?php esc_attr_e( 'Respond to this post', 'edit-flow' ); ?>"><span><?php esc_html_e( 'Respond to this post', 'edit-flow' ); ?></span></a>
 
 		<!-- Reply form, hidden until reply clicked by user -->
 		<div id="ef-replyrow" style="display: none;">
@@ -205,8 +205,8 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 				<a class="ef-replysave button-primary alignright" href="#comments-form">
 					<span id="ef-replybtn"><?php esc_html_e( 'Submit Response', 'edit-flow' ); ?></span>
 				</a>
-				<a class="ef-replycancel button-secondary alignright" href="#comments-form"><?php _e( 'Cancel', 'edit-flow' ); ?></a>
-				<img alt="Sending comment..." src="<?php echo esc_url( admin_url( '/images/wpspin_light.gif' ) ); ?>" class="alignright" style="display: none;" id="ef-comment_loading" />
+				<a class="ef-replycancel button-secondary alignright" href="#comments-form"><?php esc_html_e( 'Cancel', 'edit-flow' ); ?></a>
+				<img alt="<?php esc_attr_e( 'Sending comment…', 'edit-flow' ); ?>" src="<?php echo esc_url( admin_url( '/images/wpspin_light.gif' ) ); ?>" class="alignright" style="display: none;" id="ef-comment_loading" />
 				<br class="clear" style="margin-bottom:35px;" />
 				<span style="display: none;" class="error"></span>
 			</p>
@@ -250,7 +250,8 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 			if ( empty( $notification ) ) {
 				$message = esc_html__( 'No users or groups were notified.', 'edit-flow' );
 			} else {
-				$message = '<strong>' . esc_html__( 'Notified', 'edit-flow' ) . ':</strong> ' . esc_html( $notification );
+				/* translators: %s: list of notified users and groups */
+				$message = sprintf( esc_html__( 'Notified: %s', 'edit-flow' ), esc_html( $notification ) );
 			}
 
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- It's already been escaped above

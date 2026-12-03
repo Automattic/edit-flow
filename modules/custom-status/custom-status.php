@@ -361,7 +361,8 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 					'no_change' => esc_html__( '&mdash; No Change &mdash;', 'edit-flow' ),
 					'published' => esc_html__( 'Published', 'edit-flow' ),
 					'private'   => esc_html__( 'Private', 'edit-flow' ),
-					'save_as'   => esc_html__( 'Save as', 'edit-flow' ),
+					/* translators: %s: post status name */
+					'save_as'   => esc_html__( 'Save as %s', 'edit-flow' ),
 					'save'      => esc_html__( 'Save', 'edit-flow' ),
 					'edit'      => esc_html__( 'Edit', 'edit-flow' ),
 					'ok'        => esc_html__( 'OK', 'edit-flow' ),
@@ -389,6 +390,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				$asset['version'],
 				true
 			);
+			wp_set_script_translations( 'edit-flow-block-custom-status-script', 'edit-flow' );
 
 			/**
 			 * Filters the custom statuses offered in the status dropdown.
@@ -427,6 +429,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				[],
 				$asset['version']
 			);
+			wp_style_add_data( 'edit-flow-block-custom-status-styles', 'rtl', 'replace' );
 		}
 
 		/**
@@ -446,7 +449,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			}
 			</style>
 			<div class="update-nag hide-if-js">
-				<?php _e( '<strong>Note:</strong> Your browser does not support JavaScript or has JavaScript disabled. You will not be able to access or change the post status.', 'edit-flow' ); ?>
+				<?php echo wp_kses_post( __( '<strong>Note:</strong> Your browser does not support JavaScript or has JavaScript disabled. You will not be able to access or change the post status.', 'edit-flow' ) ); ?>
 			</div>
 				<?php
 			endif;
@@ -704,7 +707,8 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 
 				return $result;
 			} else {
-				return new WP_Error( 'restricted', __( 'Restricted status ', 'edit-flow' ) . '(' . $this->get_custom_status_by( 'id', $status_id )->name . ')' );
+				/* translators: %s: status name */
+				return new WP_Error( 'restricted', sprintf( __( 'Restricted status (%s)', 'edit-flow' ), $this->get_custom_status_by( 'id', $status_id )->name ) );
 			}
 		}
 
@@ -1207,7 +1211,8 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 
 			$return = $this->delete_custom_status( $term_id );
 			if ( is_wp_error( $return ) ) {
-				wp_die( esc_html( __( 'Could not delete the status: ', 'edit-flow' ) . $return->get_error_message() ) );
+				/* translators: %s: error message */
+				wp_die( esc_html( sprintf( __( 'Could not delete the status: %s', 'edit-flow' ), $return->get_error_message() ) ) );
 			}
 
 			$redirect_url = $this->get_link( [ 'message' => 'status-deleted' ] );
@@ -2350,7 +2355,7 @@ class EF_Custom_Status_List_Table extends WP_List_Table {
 	 * @since 0.7
 	 */
 	public function no_items() {
-		_e( 'No custom statuses found.', 'edit-flow' );
+		esc_html_e( 'No custom statuses found.', 'edit-flow' );
 	}
 
 	/**
@@ -2402,13 +2407,20 @@ class EF_Custom_Status_List_Table extends WP_List_Table {
 			$posts       = wp_count_posts( $column_name );
 			$post_status = $item->slug;
 			// To avoid error notices when changing the name of non-standard statuses.
-			$post_count = isset( $posts->$post_status ) ? $posts->$post_status : 0;
-			$output     = sprintf(
-				'<a title="See all %1$ss saved as \'%2$s\'" href="%3$s">%4$s</a>',
-				esc_attr( $column_name ),
-				esc_attr( $item->name ),
+			$post_count    = isset( $posts->$post_status ) ? $posts->$post_status : 0;
+			$post_type_obj = get_post_type_object( $column_name );
+			$output        = sprintf(
+				'<a title="%1$s" href="%2$s">%3$s</a>',
+				esc_attr(
+					sprintf(
+						/* translators: 1: post type plural name, 2: status name */
+						__( 'See all %1$s saved as “%2$s”', 'edit-flow' ),
+						$post_type_obj ? $post_type_obj->labels->name : $column_name,
+						$item->name
+					)
+				),
 				esc_url( $edit_flow->helpers->filter_posts_link( $item->slug, $column_name ) ),
-				esc_html( $post_count )
+				esc_html( number_format_i18n( $post_count ) )
 			);
 			return $output;
 		}
@@ -2457,17 +2469,17 @@ class EF_Custom_Status_List_Table extends WP_List_Table {
 		$actions                         = [];
 		$actions['edit']                 = "<a href='$item_edit_link'>" . __( 'Edit', 'edit-flow' ) . '</a>';
 		$actions['inline hide-if-no-js'] = '<a href="#" class="editinline">' . __( 'Quick&nbsp;Edit', 'edit-flow' ) . '</a>';
-		$actions['make_default']         = sprintf( '<a href="%1$s">' . __( 'Make&nbsp;Default', 'edit-flow' ) . '</a>', esc_url( $edit_flow->custom_status->get_link( [
+		$actions['make_default']         = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $edit_flow->custom_status->get_link( [
 			'action'  => 'make-default',
 			'term-id' => $item->term_id,
-		] ) ) );
+		] ) ), esc_html__( 'Make&nbsp;Default', 'edit-flow' ) );
 
 		// Prevent deleting draft status.
 		if ( 'draft' !== $item->slug && $item->slug !== $this->default_status ) {
-			$actions['delete delete-status'] = sprintf( '<a href="%1$s">' . __( 'Delete', 'edit-flow' ) . '</a>', esc_url( $edit_flow->custom_status->get_link( [
+			$actions['delete delete-status'] = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $edit_flow->custom_status->get_link( [
 				'action'  => 'delete-status',
 				'term-id' => $item->term_id,
-			] ) ) );
+			] ) ), esc_html__( 'Delete', 'edit-flow' ) );
 		}
 
 		$output .= $this->row_actions( $actions, false );
@@ -2520,18 +2532,18 @@ class EF_Custom_Status_List_Table extends WP_List_Table {
 	<form method="get" action=""><table style="display: none"><tbody id="inlineedit">
 		<tr id="inline-edit" class="inline-edit-row" style="display: none"><td colspan="<?php echo esc_attr( $this->get_column_count() ); ?>" class="colspanchange">
 			<fieldset><div class="inline-edit-col">
-				<h4><?php _e( 'Quick Edit', 'edit-flow' ); ?></h4>
+				<h4><?php esc_html_e( 'Quick Edit', 'edit-flow' ); ?></h4>
 				<label>
-					<span class="title"><?php _e( 'Name', 'edit-flow' ); ?></span>
+					<span class="title"><?php esc_html_e( 'Name', 'edit-flow' ); ?></span>
 					<span class="input-text-wrap"><input type="text" name="name" class="ptitle" value="" maxlength="20" /></span>
 				</label>
 				<label>
-					<span class="title"><?php _e( 'Description', 'edit-flow' ); ?></span>
+					<span class="title"><?php esc_html_e( 'Description', 'edit-flow' ); ?></span>
 					<span class="input-text-wrap"><input type="text" name="description" class="pdescription" value="" /></span>
 				</label>
 			</div></fieldset>
 		<p class="inline-edit-save submit">
-			<a accesskey="c" href="#inline-edit" title="<?php _e( 'Cancel', 'edit-flow' ); ?>" class="cancel button-secondary alignleft"><?php _e( 'Cancel', 'edit-flow' ); ?></a>
+			<a accesskey="c" href="#inline-edit" title="<?php esc_attr_e( 'Cancel', 'edit-flow' ); ?>" class="cancel button-secondary alignleft"><?php esc_html_e( 'Cancel', 'edit-flow' ); ?></a>
 			<?php $update_text = __( 'Update Status', 'edit-flow' ); ?>
 			<a accesskey="s" href="#inline-edit" title="<?php echo esc_attr( $update_text ); ?>" class="save button-primary alignright"><?php echo esc_html( $update_text ); ?></a>
 			<img class="waiting" style="display:none;" src="<?php echo esc_url( admin_url( 'images/wpspin_light.gif' ) ); ?>" alt="" />
