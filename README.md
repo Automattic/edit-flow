@@ -56,7 +56,7 @@ For support questions, feedback and ideas, please use the [WordPress.org forums]
 2. Custom statuses allow you to define the key stages of your workflow.
 3. Editorial comments allow for private discussion between writers and editors on a post-by-post basis.
 4. Keep track of the important details with editorial metadata.
-5. View all of your upcoming posts with the more traditional story budget view, and hit the print button to take it to your planning meeting.
+5. View all of your upcoming posts with the more traditional story budget view, and print it to take to your planning meeting.
 
 ## Changelog
 
