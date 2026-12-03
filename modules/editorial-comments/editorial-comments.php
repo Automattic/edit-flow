@@ -424,7 +424,7 @@ if ( ! class_exists( 'EF_Editorial_Comments' ) ) {
 					// phpcs:ignore WordPressVIPMinimum.Variables.ServerVariables.UserControlledHeaders, WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___SERVER__HTTP_USER_AGENT__
 					'comment_agent'        => isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '',
 					'comment_date'         => $time,
-					'comment_date_gmt'     => $time,
+					'comment_date_gmt'     => get_gmt_from_date( $time ),
 					// Set to -1?
 					'comment_approved'     => self::comment_type,
 				);

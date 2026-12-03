@@ -290,4 +290,42 @@ class EditorialCommentsAjaxTest extends AjaxTestCase {
 		$comment = get_comment( (int) $matches[1] );
 		$this->assertSame( (int) $parent, (int) $comment->comment_parent, 'Reply should be threaded under the parent.' );
 	}
+
+	/**
+	 * Test: a comment's GMT date is the GMT equivalent of its local date, on a site
+	 * that isn't set to UTC.
+	 */
+	public function test_insert_comment_stores_gmt_date_in_gmt(): void {
+		update_option( 'timezone_string', 'America/New_York' );
+
+		$author_user_id = $this->factory->user->create( array( 'role' => 'author' ) );
+		wp_set_current_user( $author_user_id );
+
+		$post_id = $this->factory->post->create( array(
+			'post_status' => 'draft',
+			'post_author' => $author_user_id,
+		) );
+
+		$_POST['_nonce']  = wp_create_nonce( 'ef-insert-editorial-comment-' . $post_id );
+		$_POST['post_id'] = $post_id;
+		$_POST['parent']  = 0;
+		$_POST['content'] = 'Check the dates.';
+
+		global $current_user, $user_ID;
+		$current_user = wp_get_current_user();
+		$user_ID      = $author_user_id;
+
+		try {
+			$this->_handleAjax( 'editflow_ajax_insert_comment' );
+		} catch ( WPAjaxDieContinueException $e ) {
+			unset( $e );
+		}
+
+		preg_match( '/<comment id=\'(\d+)\'/', $this->_last_response, $matches );
+		$this->assertNotEmpty( $matches, 'Comment ID should be extracted from response.' );
+
+		$comment = get_comment( (int) $matches[1] );
+		$this->assertNotSame( $comment->comment_date, $comment->comment_date_gmt, 'New York is never at UTC, so the two dates should differ.' );
+		$this->assertSame( get_gmt_from_date( $comment->comment_date ), $comment->comment_date_gmt );
+	}
 }
