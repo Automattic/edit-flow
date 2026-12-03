@@ -149,13 +149,7 @@ jQuery( document ).ready( function ( $ ) {
 				return;
 			}
 
-			edit_flow_calendar_close_overlays();
-
-			target
-				.addClass( 'active' )
-				.find( '.item-static' )
-				.removeClass( 'item-static' )
-				.addClass( 'item-overlay' );
+			edit_flow_calendar_open_overlay( target );
 
 			return;
 		}
@@ -170,13 +164,7 @@ jQuery( document ).ready( function ( $ ) {
 					return;
 				}
 
-				edit_flow_calendar_close_overlays();
-
-				target
-					.addClass( 'active' )
-					.find( '.item-static' )
-					.removeClass( 'item-static' )
-					.addClass( 'item-overlay' );
+				edit_flow_calendar_open_overlay( target );
 
 				return;
 			}
@@ -195,9 +183,29 @@ jQuery( document ).ready( function ( $ ) {
 		edit_flow_calendar_close_overlays();
 	} );
 
+	/**
+	 * Shows a calendar item's details in an overlay.
+	 *
+	 * The overlay is positioned absolutely, so the item keeps its height while it's
+	 * open. Otherwise the day's cell, and every row below it, would move up.
+	 *
+	 * @param {jQuery} item The .day-item to open.
+	 */
+	function edit_flow_calendar_open_overlay( item ) {
+		edit_flow_calendar_close_overlays();
+
+		item
+			.css( 'min-height', item.height() )
+			.addClass( 'active' )
+			.find( '.item-static' )
+			.removeClass( 'item-static' )
+			.addClass( 'item-overlay' );
+	}
+
 	function edit_flow_calendar_close_overlays() {
 		reset_editorial_metadata();
 		$( '.day-item.active' )
+			.css( 'min-height', '' )
 			.removeClass( 'active' )
 			.find( '.item-overlay' )
 			.removeClass( 'item-overlay' )
