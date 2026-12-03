@@ -129,6 +129,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 					/* translators: %s: URL to the published post */
 					'published-post-ajax' => __( "Updating the post date dynamically doesn't work for published content. Please <a href='%s'>edit the post</a>.", 'edit-flow' ),
 					'key-regenerated'     => __( 'Your iCal feed URL has been regenerated. Re-copy it from Screen Options on the Calendar.', 'edit-flow' ),
+					'keys-regenerated'    => __( 'The iCal feed URLs of all users on this site have been regenerated. Each user can re-copy theirs from Screen Options on the Calendar.', 'edit-flow' ),
 				),
 				'configure_page_cb'     => 'print_configure_view',
 				'configure_link_text'   => __( 'Calendar Options', 'edit-flow' ),
@@ -153,6 +154,12 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			// .ics calendar subscriptions.
 			add_action( 'wp_ajax_ef_calendar_ics_subscription', array( $this, 'handle_ics_subscription' ) );
 			add_action( 'wp_ajax_nopriv_ef_calendar_ics_subscription', array( $this, 'handle_ics_subscription' ) );
+
+			// A changed password retires the feed secret. Passwords change outside the admin and while
+			// logged out, so these sit above the capability check.
+			add_action( 'after_password_reset', array( $this, 'clear_ics_secret_after_password_reset' ) );
+			add_action( 'profile_update', array( $this, 'clear_ics_secret_on_profile_update' ), 10, 2 );
+			add_action( 'wp_set_password', array( $this, 'clear_ics_secret_on_set_password' ), 10, 3 );
 
 			// Check whether the user should have the ability to view the calendar.
 			$view_calendar_cap = 'ef_view_calendar';
@@ -186,8 +193,9 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			// Update metadata.
 			add_action( 'wp_ajax_ef_calendar_update_metadata', array( $this, 'handle_ajax_update_metadata' ) );
 
-			// Action to regenerate the calendar feed secret.
+			// Actions to regenerate the calendar feed secrets.
 			add_action( 'admin_init', array( $this, 'handle_regenerate_calendar_feed_secret' ) );
+			add_action( 'admin_init', array( $this, 'handle_regenerate_all_calendar_feed_secrets' ) );
 
 			// Hacks to fix deficiencies in core.
 			add_action( 'pre_post_update', array( $this, 'fix_post_date_on_update_part_one' ), 10, 2 );
@@ -354,6 +362,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			$output           .= '<br />';
 			$output           .= __( 'Subscribe in iCal or Google Calendar', 'edit-flow' );
 			$output           .= ':<br /><input type="text" size="100" value="' . esc_attr( $subscription_link ) . '" />';
+			$output           .= '<br />' . $this->get_regenerate_link();
 
 			return $output;
 		}
@@ -375,6 +384,70 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				$this->update_user_meta( $user_id, $meta_key, $secret );
 			}
 			return $secret;
+		}
+
+		/**
+		 * Get the link with which the current user regenerates their own .ics feed secret.
+		 *
+		 * @return string The link markup.
+		 */
+		private function get_regenerate_link() {
+			$regenerate_url = add_query_arg( 'action', 'ef_calendar_regenerate_calendar_feed_secret', admin_url( 'index.php' ) );
+			$regenerate_url = wp_nonce_url( $regenerate_url, 'ef-regenerate-ics-key' );
+
+			return '<a href="' . esc_url( $regenerate_url ) . '">' . esc_html__( 'Regenerate calendar feed secret', 'edit-flow' ) . '</a>';
+		}
+
+		/**
+		 * Clear a user's .ics feed secret. A new one is created when they next view Screen Options.
+		 *
+		 * User meta is shared across a multisite network, so this covers the user's feed on every site.
+		 *
+		 * @param int $user_id The user whose secret should be cleared.
+		 */
+		private function clear_user_ics_secret( $user_id ) {
+			$meta_key = self::usermeta_key_prefix . 'ics_secret';
+			if ( '' !== (string) $this->get_user_meta( $user_id, $meta_key, true ) ) {
+				$this->update_user_meta( $user_id, $meta_key, '' );
+			}
+		}
+
+		/**
+		 * Clear a user's .ics feed secret when they reset their password.
+		 *
+		 * @param WP_User $user The user whose password was reset.
+		 */
+		public function clear_ics_secret_after_password_reset( $user ) {
+			$this->clear_user_ics_secret( $user->ID );
+		}
+
+		/**
+		 * Clear a user's .ics feed secret when a profile update changes their password.
+		 *
+		 * @param int     $user_id       The updated user.
+		 * @param WP_User $old_user_data The user's data before the update.
+		 */
+		public function clear_ics_secret_on_profile_update( $user_id, $old_user_data ) {
+			if ( get_userdata( $user_id )->user_pass !== $old_user_data->user_pass ) {
+				$this->clear_user_ics_secret( $user_id );
+			}
+		}
+
+		/**
+		 * Clear a user's .ics feed secret when their password is set directly.
+		 *
+		 * WordPress also sets the unchanged password at login when it upgrades a hash, so a password
+		 * that matches the previous hash keeps the secret.
+		 *
+		 * @param string       $password      The plaintext password.
+		 * @param int          $user_id       The user whose password was set.
+		 * @param WP_User|null $old_user_data The user's data before the change. Not passed before WordPress 6.7.
+		 */
+		public function clear_ics_secret_on_set_password( $password, $user_id, $old_user_data = null ) {
+			if ( $old_user_data && wp_check_password( $password, $old_user_data->user_pass ) ) {
+				return;
+			}
+			$this->clear_user_ics_secret( $user_id );
 		}
 
 		/**
@@ -752,7 +825,43 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			// Mint a fresh secret for the current user only; other users' feed URLs are unaffected.
 			$this->update_user_meta( get_current_user_id(), self::usermeta_key_prefix . 'ics_secret', wp_generate_password( 32, false ) );
 
-			wp_safe_redirect( add_query_arg( 'message', 'key-regenerated', menu_page_url( $this->module->settings_slug, false ) ) );
+			// The link is on both the calendar and the settings page, so return to the one it was used on.
+			$redirect_to = wp_get_referer();
+			if ( ! $redirect_to ) {
+				$redirect_to = admin_url( 'index.php?page=' . $this->module->slug );
+			}
+			wp_safe_redirect( add_query_arg( 'message', 'key-regenerated', $redirect_to ) );
+			exit;
+		}
+
+		/**
+		 * Handle a request to regenerate the calendar feed secrets of all users on this site
+		 */
+		public function handle_regenerate_all_calendar_feed_secrets() {
+
+			if ( ! isset( $_GET['action'] ) || 'ef_calendar_regenerate_all_calendar_feed_secrets' !== $_GET['action'] ) {
+				return;
+			}
+
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_die( esc_html( $this->module->messages['invalid-permissions'] ) );
+			}
+
+			if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'ef-regenerate-all-ics-keys' ) ) {
+				wp_die( esc_html( $this->module->messages['nonce-failed'] ) );
+			}
+
+			$user_ids = get_users(
+				array(
+					'fields'   => 'ID',
+					'meta_key' => self::usermeta_key_prefix . 'ics_secret', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Only runs on an explicit administrator request.
+				)
+			);
+			foreach ( $user_ids as $user_id ) {
+				$this->clear_user_ics_secret( $user_id );
+			}
+
+			wp_safe_redirect( add_query_arg( 'message', 'keys-regenerated', admin_url( 'admin.php?page=' . $this->module->settings_slug ) ) );
 			exit;
 		}
 
@@ -879,6 +988,11 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			</div><!-- /Calendar Title -->
 
 			<?php
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Rendering only; the regenerate request verifies its own nonce.
+			if ( isset( $_GET['message'] ) && 'key-regenerated' === $_GET['message'] ) {
+				wp_admin_notice( esc_html( $this->module->messages['key-regenerated'] ), array( 'type' => 'success' ) );
+			}
+
 				// Handle posts that have been trashed or untrashed.
 				// phpcs:disable WordPress.Security.NonceVerification.Recommended -- These GET params are set by WordPress core's trash/untrash actions.
 			if ( isset( $_GET['trashed'] ) || isset( $_GET['untrashed'] ) ) {
@@ -1680,9 +1794,11 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			echo '</select>';
 
 
-			$regenerate_url = add_query_arg( 'action', 'ef_calendar_regenerate_calendar_feed_secret', admin_url( 'index.php' ) );
-			$regenerate_url = wp_nonce_url( $regenerate_url, 'ef-regenerate-ics-key' );
-			echo '&nbsp;&nbsp;&nbsp;<a href="' . esc_url( $regenerate_url ) . '">' . esc_html__( 'Regenerate calendar feed secret', 'edit-flow' ) . '</a>';
+			echo '&nbsp;&nbsp;&nbsp;' . wp_kses_post( $this->get_regenerate_link() );
+
+			$regenerate_all_url = add_query_arg( 'action', 'ef_calendar_regenerate_all_calendar_feed_secrets', admin_url( 'index.php' ) );
+			$regenerate_all_url = wp_nonce_url( $regenerate_all_url, 'ef-regenerate-all-ics-keys' );
+			echo '&nbsp;&nbsp;&nbsp;<a href="' . esc_url( $regenerate_all_url ) . '">' . esc_html__( 'Regenerate calendar feed secrets for all users', 'edit-flow' ) . '</a>';
 		}
 
 		/**
