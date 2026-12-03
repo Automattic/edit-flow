@@ -161,4 +161,28 @@ class CalendarTest extends TestCase {
 		$this->assertContains( $user_id, wp_list_pluck( $users, 'id' ), 'User IDs should be integers.' );
 		$this->assertFalse( wp_cache_get( $user_id, 'user_meta' ), 'Listing users should not prime their meta cache.' );
 	}
+
+	/**
+	 * The calendar shows every post for the week on one screen, so it must not ask
+	 * MySQL to count rows for pagination.
+	 */
+	public function test_calendar_week_query_skips_found_rows() {
+		global $edit_flow;
+
+		$sql     = array();
+		$capture = function ( $request ) use ( &$sql ) {
+			$sql[] = $request;
+			return $request;
+		};
+		add_filter( 'posts_request', $capture );
+
+		$edit_flow->calendar->start_date   = gmdate( 'Y-m-d' );
+		$edit_flow->calendar->current_week = 1;
+		$edit_flow->calendar->get_calendar_posts_for_week();
+
+		remove_filter( 'posts_request', $capture );
+
+		$this->assertNotEmpty( $sql );
+		$this->assertStringNotContainsString( 'SQL_CALC_FOUND_ROWS', implode( "\n", $sql ) );
+	}
 }

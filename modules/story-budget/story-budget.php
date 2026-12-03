@@ -647,6 +647,7 @@ class EF_Story_Budget extends EF_Module {
 			'post_status'    => null,
 			'author'         => null,
 			'posts_per_page' => apply_filters( 'ef_story_budget_max_query', 200 ),
+			'no_found_rows'  => true,
 		);
 		$args     = array_merge( $defaults, $args );
 

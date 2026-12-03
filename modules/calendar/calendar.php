@@ -1800,6 +1800,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				'post_type'      => $supported_post_types,
 				// phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Calendar needs to show all posts for the week.
 				'posts_per_page' => 200,
+				'no_found_rows'  => true,
 			);
 
 			$args = array_merge( $defaults, $args );
