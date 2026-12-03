@@ -15,7 +15,7 @@ Before filing a bug report, make sure you're running the latest versions of Edit
 
 Turn off all other plugins and switch to the default WordPress theme. If you still encounter the issue then you might have found a bug.
 
-If the issue dissaepars, it was probably a conflict with one of your plugins or themes. Try activating only Edit flow and that theme or plugin to eliminate other variables. When the issue reappears, you've found the guilty party.
+If the issue disappears, it was probably a conflict with one of your plugins or themes. Try activating only Edit Flow and that theme or plugin to eliminate other variables. When the issue reappears, you've found the guilty party.
 
 **2. Has the issue already been reported?**
 
@@ -42,7 +42,7 @@ Here's a sample of what a great summary looks like:
 
 	Expected behavior: *The calendar should highlight today's date*
 
-	Actual behavior: *The calendar higlights February 2 as today's date*
+	Actual behavior: *The calendar highlights February 2 as today's date*
 
 	Screenshots: *screenshot of behavior/error goes here*
 
@@ -72,8 +72,8 @@ This plugin also uses Composer to manage PHP dependencies. Composer can be downl
 Ensure that the dev environment has already been started with `wp-env start`.
 
 **PHP Integration Tests:**
-1. Integration test: `composer run integration`
-2. Multi-site integration test: `composer run integration-ms`
+1. Integration test: `composer test:integration`
+2. Multisite integration test: `composer test:integration-ms`
 
 **E2E Tests (Playwright):**
 1. Run E2E tests: `npm run test-e2e`
@@ -88,9 +88,9 @@ Creating and submitting Patches
 
 ###### Creating the patch
 
-If you’re fixing a bug, start by forking [Edit Flow's repository](https://github.com/Automattic/Edit-Flow/i) and clone that new fork of Edit Flow to your computer. 
+If you’re fixing a bug, start by forking [Edit Flow's repository](https://github.com/Automattic/Edit-Flow) and clone that new fork of Edit Flow to your computer. Create a branch for your change from `develop`.
 
-When writing your patch, make sure your code conforms to the [WordPress coding standards](https://make.wordpress.org/core/handbook/best-practices/coding-standards/#language-specific-standards). This guide will be used when reviewing your patch.
+When writing your patch, make sure your code conforms to the [WordPress coding standards](https://make.wordpress.org/core/handbook/best-practices/coding-standards/#language-specific-standards). This guide will be used when reviewing your patch. Before submitting, run `composer cs` (PHPCS) and `npm run lint-js` (ESLint), and fix anything they report.
 
 Also, make sure that your patch is documented correctly. Please follow the [WordPress inline documentation standards](https://make.wordpress.org/core/handbook/best-practices/inline-documentation-standards/#language-specific-standards) when documenting the code in your patch.
 
@@ -98,13 +98,13 @@ Also, make sure that your patch is documented correctly. Please follow the [Word
 
 To share the changes you’ve made, you’ll need to push your changes to your repository on GitHub, and submit a pull request.
 
-Keep the first line of your commit message brief. A quick explanation of your changes should do nicely. Go into more details on the following lines.
+Start the first line of your commit message with a [Conventional Commits](https://www.conventionalcommits.org/) prefix (`fix:`, `feat:`, `test:`, `docs:`, `ci:`, `chore:` and so on), followed by a brief, imperative summary of about 50 characters. Go into more detail on the following lines, explaining why the change was needed rather than what changed. Keep each commit to one concern.
 
-Not sure what to include your commit message? Take a look at the ["Description" section of the WordPress commit message documentation](https://make.wordpress.org/core/handbook/best-practices/commit-messages/#description). There is great advice for what should be included in when writing a clear, concise and relevant commit message.
+Not sure what to include in your commit message? Take a look at the ["Description" section of the WordPress commit message documentation](https://make.wordpress.org/core/handbook/best-practices/commit-messages/#description). There is great advice for what should be included when writing a clear, concise and relevant commit message.
 
 Your commits must be signed. The `develop` and `main` branches only accept commits with a verified signature, so a pull request containing an unsigned commit can't be merged until it's re-signed. See GitHub's guide to [signing commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits) to set this up.
 
-After you've commited, push to your fork and create a Pull Request on GitHub.
+After you've committed, push to your fork and create a pull request against the `develop` branch on GitHub. Title it with the outcome, in sentence case, without a conventional commit prefix, and explain the problem first, then how the pull request solves it.
 
 Extending Edit Flow
 ------
