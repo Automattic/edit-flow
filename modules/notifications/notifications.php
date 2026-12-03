@@ -1598,13 +1598,16 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 		 */
 		public function get_following_users( $post_id, $return_field = 'user_login' ) {
 
-			// Get following_users terms for the post.
-			$users = wp_get_object_terms( $post_id, $this->following_users_taxonomy, [ 'fields' => 'names' ] );
+			// Get following_users terms for the post. get_the_terms() reads the object term cache that
+			// WP_Query primes for a list of posts, so list screens don't run a query per row.
+			$terms = get_the_terms( $post_id, $this->following_users_taxonomy );
 
 			// Don't have any following users.
-			if ( ! $users || is_wp_error( $users ) ) {
+			if ( ! $terms || is_wp_error( $terms ) ) {
 				return [];
 			}
+
+			$users = wp_list_pluck( $terms, 'name' );
 
 			// If just want user_login, return as is.
 			if ( 'user_login' == $return_field ) {

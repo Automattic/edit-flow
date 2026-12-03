@@ -221,4 +221,26 @@ class NotificationsTest extends TestCase {
 		$this->assertSame( 403, wp_remote_retrieve_response_code( $failures[0][0]->get_error_data()['response'] ) );
 		$this->assertSame( 'status-change', $failures[0][1] );
 	}
+
+	/**
+	 * List screens (posts list, calendar, story budget) show a Follow link per post. Once
+	 * WP_Query has primed the term cache for the posts, reading followers must not query.
+	 */
+	public function test_get_following_users_reads_primed_term_cache() {
+		global $edit_flow, $wpdb;
+
+		$follower_id = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$post_id     = self::factory()->post->create();
+		$edit_flow->notifications->follow_post_user( get_post( $post_id ), array( $follower_id ), false );
+
+		// Prime the caches the way a list screen's WP_Query does.
+		clean_object_term_cache( $post_id, 'post' );
+		update_object_term_cache( array( $post_id ), 'post' );
+
+		$queries   = $wpdb->num_queries;
+		$followers = $edit_flow->notifications->get_following_users( $post_id );
+
+		$this->assertSame( $queries, $wpdb->num_queries, 'Followers should come from the primed term cache.' );
+		$this->assertContains( get_userdata( $follower_id )->user_login, $followers );
+	}
 }
