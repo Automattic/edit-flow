@@ -284,4 +284,30 @@ class StoryBudgetTest extends TestCase {
 		$this->assertStringContainsString( '&amp;', $output, 'The display name should be HTML-escaped at output.' );
 		$this->assertStringNotContainsString( '<evil>', $output, 'Raw markup must not survive into the author column.' );
 	}
+
+	/**
+	 * The first status in the list must not be dropped: Draft with custom statuses
+	 * turned off, or the first custom status with them on.
+	 */
+	public function test_budget_post_stati_keep_the_first_status(): void {
+		global $edit_flow;
+
+		$first_custom_status = array_values( $edit_flow->custom_status->get_custom_statuses() )[0]->slug;
+		$this->assertContains( $first_custom_status, wp_list_pluck( $edit_flow->story_budget->get_budget_post_stati(), 'name' ) );
+
+		$options          = $edit_flow->custom_status->module->options;
+		$original_enabled = $options->enabled;
+		$options->enabled = 'off';
+
+		try {
+			$statuses = wp_list_pluck( $edit_flow->story_budget->get_budget_post_stati(), 'name' );
+		} finally {
+			$options->enabled = $original_enabled;
+		}
+
+		$this->assertContains( 'draft', $statuses );
+		$this->assertContains( 'pending', $statuses );
+		$this->assertContains( 'future', $statuses );
+		$this->assertContains( 'publish', $statuses );
+	}
 }

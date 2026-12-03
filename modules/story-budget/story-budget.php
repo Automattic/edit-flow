@@ -1265,7 +1265,7 @@ class EF_Story_Budget extends EF_Module {
 		$final_statuses = [];
 
 		foreach ( $post_stati as $status ) {
-			if ( ! empty( $custom_status_slug_keys[ $status->name ] ) ) {
+			if ( isset( $custom_status_slug_keys[ $status->name ] ) ) {
 				$final_statuses[] = $status;
 			}
 		}
