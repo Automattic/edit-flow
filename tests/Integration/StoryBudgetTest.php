@@ -310,4 +310,48 @@ class StoryBudgetTest extends TestCase {
 		$this->assertContains( 'future', $statuses );
 		$this->assertContains( 'publish', $statuses );
 	}
+
+	/**
+	 * A range of N days shows posts from the start date and the N - 1 days after
+	 * it, and nothing from the day after that.
+	 */
+	public function test_get_posts_for_term_covers_exactly_the_number_of_days(): void {
+		global $edit_flow;
+		$story_budget = $edit_flow->story_budget;
+
+		$cat_id = self::factory()->category->create( array( 'name' => 'Range Cat' ) );
+		$term   = get_term( $cat_id, 'category' );
+
+		$first_day = self::factory()->post->create( array(
+			'post_date'     => '2030-03-01 09:00:00',
+			'post_category' => array( $cat_id ),
+			'post_status'   => 'future',
+		) );
+		$last_day  = self::factory()->post->create( array(
+			'post_date'     => '2030-03-03 18:00:00',
+			'post_category' => array( $cat_id ),
+			'post_status'   => 'future',
+		) );
+		$day_after = self::factory()->post->create( array(
+			'post_date'     => '2030-03-04 09:00:00',
+			'post_category' => array( $cat_id ),
+			'post_status'   => 'future',
+		) );
+
+		wp_set_current_user( self::$admin_user_id );
+		$story_budget->taxonomy_used = 'category';
+		$story_budget->user_filters  = array(
+			'post_status' => 'future',
+			'cat'         => '',
+			'author'      => '',
+			'start_date'  => '2030-03-01',
+			'number_days' => 3,
+		);
+
+		$ids = wp_list_pluck( $story_budget->get_posts_for_term( $term, $story_budget->user_filters ), 'ID' );
+
+		$this->assertContains( $first_day, $ids );
+		$this->assertContains( $last_day, $ids );
+		$this->assertNotContains( $day_after, $ids, 'A 3 day range starting on 1 March ends on 3 March.' );
+	}
 }

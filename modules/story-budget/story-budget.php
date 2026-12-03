@@ -669,7 +669,8 @@ class EF_Story_Budget extends EF_Module {
 
 		$beginning_date = strtotime( $this->user_filters['start_date'] );
 		$days_to_show   = $this->user_filters['number_days'];
-		$ending_date    = $beginning_date + ( $days_to_show * DAY_IN_SECONDS );
+		// The range includes the start day, and 'before' is inclusive, so it ends on the last day shown.
+		$ending_date = $beginning_date + ( ( $days_to_show - 1 ) * DAY_IN_SECONDS );
 
 		$args['date_query'] = array(
 			'after'     => date( 'Y-m-d', $beginning_date ),
