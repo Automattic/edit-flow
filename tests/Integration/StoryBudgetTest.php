@@ -377,4 +377,51 @@ class StoryBudgetTest extends TestCase {
 
 		$this->assertSame( '3 hours ago', $output );
 	}
+
+	/**
+	 * With a taxonomy other than categories, choosing a term in the filter shows
+	 * that term's box, with its posts.
+	 */
+	public function test_term_filter_works_for_other_taxonomies(): void {
+		global $edit_flow;
+		$story_budget = $edit_flow->story_budget;
+
+		register_taxonomy( 'ef_test_desk', 'post', array( 'hierarchical' => true ) );
+		$sports   = self::factory()->term->create( array(
+			'taxonomy' => 'ef_test_desk',
+			'name'     => 'Sports',
+		) );
+		$politics = self::factory()->term->create( array(
+			'taxonomy' => 'ef_test_desk',
+			'name'     => 'Politics',
+		) );
+		$post_id  = self::factory()->post->create( array(
+			'post_status' => 'draft',
+			'post_date'   => gmdate( 'Y-m-d H:i:s' ),
+		) );
+		wp_set_object_terms( $post_id, $sports, 'ef_test_desk' );
+
+		wp_set_current_user( self::$admin_user_id );
+		$original_taxonomy           = $story_budget->taxonomy_used;
+		$story_budget->taxonomy_used = 'ef_test_desk';
+		$story_budget->user_filters  = array(
+			'post_status' => 'draft',
+			'cat'         => (string) $sports,
+			'author'      => '',
+			'start_date'  => gmdate( 'Y-m-d', strtotime( '-1 day' ) ),
+			'number_days' => 5,
+		);
+
+		try {
+			$terms = $story_budget->get_terms_to_show();
+			$ids   = wp_list_pluck( $story_budget->get_posts_for_term( get_term( $sports ), $story_budget->user_filters ), 'ID' );
+		} finally {
+			$story_budget->taxonomy_used = $original_taxonomy;
+			unregister_taxonomy( 'ef_test_desk' );
+		}
+
+		$this->assertSame( array( $sports ), wp_list_pluck( $terms, 'term_id' ), 'Only the chosen term should get a box.' );
+		$this->assertNotContains( $politics, wp_list_pluck( $terms, 'term_id' ) );
+		$this->assertSame( array( $post_id ), $ids, "The chosen term's box should list its post." );
+	}
 }
