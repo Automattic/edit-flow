@@ -10,8 +10,19 @@ const { test: base, expect } = require('@wordpress/e2e-test-utils-playwright');
  * they didn't create. A test adds the ID of each post it creates to
  * `createdPostIds`, and the fixture deletes those posts once the test has
  * finished, whether it passed or failed.
+ *
+ * Editor preferences, such as an expanded meta box pane, persist in user meta
+ * and would carry over into later tests and runs. `resetEditorPreferences`
+ * clears them before every test.
  */
 const test = base.extend({
+	resetEditorPreferences: [
+		async ({ requestUtils }, use) => {
+			await requestUtils.resetPreferences();
+			await use();
+		},
+		{ auto: true },
+	],
 	createdPostIds: async ({ requestUtils }, use) => {
 		const ids = [];
 		await use(ids);
