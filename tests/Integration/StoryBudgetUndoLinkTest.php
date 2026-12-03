@@ -157,6 +157,21 @@ class StoryBudgetUndoLinkTest extends TestCase {
 	}
 
 	/**
+	 * The restore notice is printed once, and the request argument cleared as for the trash notice.
+	 */
+	public function test_restore_notice_clears_the_untrashed_argument() {
+		global $edit_flow;
+
+		$_GET['untrashed'] = '2';
+		ob_start();
+		$edit_flow->story_budget->print_messages();
+		$output = (string) ob_get_clean();
+
+		$this->assertStringContainsString( '2 items restored from the Trash.', $output );
+		$this->assertArrayNotHasKey( 'untrashed', $_GET );
+	}
+
+	/**
 	 * Get the output of the Story Budget messages after trashing a post.
 	 *
 	 * @param string|array|null $ids Requested ids, or null when absent.

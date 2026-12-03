@@ -1007,7 +1007,7 @@ class EF_Story_Budget extends EF_Module {
 			if ( isset( $_GET['untrashed'] ) && (int) $_GET['untrashed'] ) {
 				// translators: %d is the number of posts restored from the trash.
 				printf( esc_html( _n( '%d item restored from the Trash.', '%d items restored from the Trash.', (int) $_GET['untrashed'], 'edit-flow' ) ), (int) $_GET['untrashed'] );
-				unset( $_GET['undeleted'] );
+				unset( $_GET['untrashed'] );
 			}
 
 			echo '</p></div>';
