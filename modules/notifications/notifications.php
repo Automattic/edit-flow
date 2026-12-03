@@ -1220,15 +1220,29 @@ if ( ! class_exists( 'EF_Notifications' ) ) {
 					'headers' => [ 'Content-Type' => 'application/json' ],
 				]
 			);
+			// A webhook that answers with an error status, such as a revoked Slack URL, has
+			// failed too, so report it the same way.
+			$status = wp_remote_retrieve_response_code( $response );
+			if ( ! is_wp_error( $response ) && ( $status < 200 || $status >= 300 ) ) {
+				$response = new WP_Error(
+					'ef_webhook_http_error',
+					/* translators: %d: HTTP status code */
+					sprintf( __( 'The webhook responded with HTTP status %d.', 'edit-flow' ), $status ),
+					array( 'response' => $response )
+				);
+			}
 			if ( is_wp_error( $response ) ) {
 				/**
-				 * Fires when the notification webhook request fails with a WP_Error.
+				 * Fires when the notification webhook request fails.
 				 *
-				 * Does not fire when the webhook responds with an HTTP error status.
+				 * Fires when the request itself fails, and when the webhook responds with a
+				 * status outside the 2xx range.
 				 *
 				 * @since 0.11.0
+				 * @since 0.11.2 Also fires for HTTP error statuses, with an `ef_webhook_http_error` error.
 				 *
-				 * @param WP_Error           $response The error returned by the request.
+				 * @param WP_Error           $response The error returned by the request, or an `ef_webhook_http_error`
+				 *                                     error whose data holds the HTTP response.
 				 * @param string             $action   The notification type: 'status-change' or 'comment'.
 				 * @param WP_User            $user     The user who made the change or wrote the comment.
 				 * @param WP_Post|WP_Comment $post     The post for 'status-change', or the editorial comment for 'comment'.

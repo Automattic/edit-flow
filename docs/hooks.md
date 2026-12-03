@@ -938,11 +938,11 @@ Return: a value that can be encoded as JSON, usually an array. Edit Flow encodes
 
 #### `ef_notification_webhook_failed`
 
-Action. Fires when the webhook request fails with a `WP_Error`, for example when the host can't be reached, the request times out or the URL is refused. It doesn't fire when the webhook answers with an HTTP error status such as 404 or 500.
+Action. Fires when the webhook request fails, for example when the host can't be reached, the request times out or the URL is refused. Since 0.11.2, it also fires when the webhook answers with a status outside the 2xx range, such as 403 from a revoked Slack webhook or 500. The error code is then `ef_webhook_http_error`, and the error data's `response` key holds the HTTP response.
 
 | Parameter | Type | Description |
 |---|---|---|
-| `$response` | `WP_Error` | The error returned by the request. |
+| `$response` | `WP_Error` | The error returned by the request, or an `ef_webhook_http_error` error for an HTTP error status. |
 | `$action` | `string` | `'status-change'` or `'comment'`. |
 | `$user` | `WP_User` | The user who made the change or wrote the comment. |
 | `$post` | `WP_Post\|WP_Comment` | The post for `'status-change'`, or the editorial comment for `'comment'`. |
