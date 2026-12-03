@@ -2521,10 +2521,12 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 		 * @return array Array of WP_User objects.
 		 */
 		public function get_calendar_users() {
+			// Only the ID and display name are used, so skip loading every user's meta and capabilities.
 			$users_args = array(
 				'orderby' => 'display_name',
 				'order'   => 'ASC',
 				'blog_id' => get_current_blog_id(),
+				'fields'  => array( 'ID', 'display_name' ),
 			);
 
 			/**
@@ -2575,7 +2577,7 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 				'USERS'             => array_map(
 					function ( $item ) {
 						return array(
-							'id'           => $item->ID,
+							'id'           => (int) $item->ID,
 							'display_name' => $item->display_name,
 						);
 					},

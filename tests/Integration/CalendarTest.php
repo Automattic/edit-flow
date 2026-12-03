@@ -145,4 +145,20 @@ class CalendarTest extends TestCase {
 		$this->assertSame( $first, $second );
 		$this->assertStringContainsString( '<select', $first );
 	}
+
+	/**
+	 * The calendar's author filter only needs each user's ID and display name, so it must
+	 * not load every user's meta, and the ID must stay an integer for the React filter.
+	 */
+	public function test_calendar_users_skip_user_meta_and_keep_integer_ids() {
+		global $edit_flow;
+
+		$user_id = self::factory()->user->create( array( 'role' => 'author' ) );
+		clean_user_cache( $user_id );
+
+		$users = $edit_flow->calendar->get_calendar_frontend_config()['USERS'];
+
+		$this->assertContains( $user_id, wp_list_pluck( $users, 'id' ), 'User IDs should be integers.' );
+		$this->assertFalse( wp_cache_get( $user_id, 'user_meta' ), 'Listing users should not prime their meta cache.' );
+	}
 }
