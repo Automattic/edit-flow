@@ -52,7 +52,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			$args         = [
 				'title'                 => __( 'Custom Statuses', 'edit-flow' ),
 				'short_description'     => __( 'Create custom post statuses to define the stages of your workflow.', 'edit-flow' ),
-				'extended_description'  => __( 'Create your own post statuses to add structure your publishing workflow. You can change existing or add new ones anytime, and drag and drop to change their order.', 'edit-flow' ),
+				'extended_description'  => __( 'Create your own post statuses to add structure to your publishing workflow. You can change existing or add new ones anytime, and drag and drop to change their order.', 'edit-flow' ),
 				'module_url'            => $this->module_url,
 				'img_url'               => $this->module_url . 'lib/custom_status_s128.png',
 				'slug'                  => 'custom-status',
@@ -1014,7 +1014,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			EditFlow()->settings->form_errors = [];
 			// Check if name field was filled in.
 			if ( empty( $status_name ) ) {
-				EditFlow()->settings->form_errors['name'] = __( 'Please enter a name for the status', 'edit-flow' );
+				EditFlow()->settings->form_errors['name'] = __( 'Please enter a name for the status.', 'edit-flow' );
 			}
 			// Check that the name isn't numeric.
 			if ( 0 != (int) $status_name ) {
@@ -1098,7 +1098,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 			EditFlow()->settings->form_errors = [];
 			// Check if name field was filled in.
 			if ( empty( $name ) ) {
-				EditFlow()->settings->form_errors['name'] = __( 'Please enter a name for the status', 'edit-flow' );
+				EditFlow()->settings->form_errors['name'] = __( 'Please enter a name for the status.', 'edit-flow' );
 			}
 			// Check that the name isn't numeric.
 			if ( is_numeric( $name ) ) {
@@ -1183,7 +1183,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 				wp_redirect( $redirect_url );
 				exit;
 			} else {
-				wp_die( esc_html__( 'Status doesn&#39;t exist.', 'edit-flow' ) );
+				wp_die( esc_html__( 'Status does not exist.', 'edit-flow' ) );
 			}
 		}
 
@@ -1422,7 +1422,7 @@ if ( ! class_exists( 'EF_Custom_Status' ) ) {
 
 			// Check to make sure the name is not restricted.
 			if ( $edit_flow->custom_status->is_restricted_status( $status_slug ) ) {
-				$change_error = new WP_Error( 'invalid', esc_html__( 'Status name is restricted. Please chose another name.', 'edit-flow' ) );
+				$change_error = new WP_Error( 'invalid', esc_html__( 'Status name is restricted. Please choose another name.', 'edit-flow' ) );
 				wp_die( esc_html( $change_error->get_error_message() ) );
 			}
 
