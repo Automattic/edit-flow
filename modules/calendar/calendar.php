@@ -193,15 +193,18 @@ if ( ! class_exists( 'EF_Calendar' ) ) {
 			 *
 			 * Controls whether the quick-create form appears on each day and whether the
 			 * quick-create AJAX request is allowed. Runs once per request, after the
-			 * {@see 'ef_view_calendar_cap'} check passes. Must return a string.
+			 * {@see 'ef_view_calendar_cap'} check passes.
 			 *
 			 * @since 0.8
+			 * @since 0.11.2 A value that isn't a non-empty string is ignored, and the default is used.
 			 *
 			 * @param string $create_post_cap Capability name. Default the `create_posts` capability
 			 *                                of the quick-create post type, or 'edit_posts' if that
 			 *                                post type isn't registered.
 			 */
-			$this->create_post_cap = apply_filters( 'ef_calendar_create_post_cap', $create_post_cap );
+			$filtered_create_cap = apply_filters( 'ef_calendar_create_post_cap', $create_post_cap );
+			// The property is typed as a string, so anything else would be a fatal error for every calendar user.
+			$this->create_post_cap = is_string( $filtered_create_cap ) && '' !== $filtered_create_cap ? $filtered_create_cap : $create_post_cap;
 
 			add_action( 'admin_init', array( $this, 'add_screen_options_panel' ) );
 			add_action( 'admin_init', array( $this, 'handle_save_screen_options' ) );

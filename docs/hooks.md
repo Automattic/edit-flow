@@ -209,7 +209,7 @@ Filter. Sets the capability a user needs to create posts from the calendar. It c
 |---|---|---|
 | `$cap` | `string` | Capability name. Default: the `create_posts` capability of the post type chosen under "Post type to create directly from calendar" (`edit_posts` for posts, `edit_pages` for pages), or `edit_posts` if that post type isn't registered. |
 
-Return: a capability name as a string. Returning `null` or an array causes a fatal error, because the value is stored in a `string` property.
+Return: a capability name as a string. Since 0.11.2, anything else, such as `null` or an empty string, is ignored and the default is used; before that, it caused a fatal error.
 
 ### Date range and filters
 
