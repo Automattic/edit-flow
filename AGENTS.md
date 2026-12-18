@@ -38,7 +38,7 @@ edit-flow/
 │   ├── e2e/                # Playwright E2E tests
 │   └── js/                 # JS unit tests (Vitest)
 ├── build/                  # Built JS/CSS assets (generated, not committed)
-├── .github/workflows/      # CI: deploy, e2e-tests, integration, js-tests, lockfile-registry, php-lint, wordpress-org-assets
+├── .github/workflows/      # CI: deploy, e2e-tests, integration, js-tests, lockfile-registry, php-lint, release, wordpress-org-assets
 └── .phpcs.xml.dist         # PHPCS configuration
 ```
 
@@ -101,4 +101,4 @@ See `CONTRIBUTING.md` for setup, checks and the contribution workflow. Key point
 - Custom post statuses interact with WordPress core's status system in complex ways. Test custom status changes with Gutenberg and the Classic Editor — they behave differently.
 - The editorial calendar uses JavaScript date handling. Be careful with timezone issues — WordPress stores dates in UTC but displays them in the site's configured timezone.
 - Do not add new modules without considering the settings UI, activation/deactivation flow, and module dependencies.
-- Built assets in `build/` are not committed. Run `npm run build` (or `npm run start` to watch) to generate them locally; the deploy workflow builds them for each release.
+- Built assets in `build/` are not committed. Run `npm run build` (or `npm run start` to watch) to generate them locally; the release and deploy workflows build them when a version tag is pushed. Do not publish the GitHub release by hand. See `CONTRIBUTING.md#releases`.
