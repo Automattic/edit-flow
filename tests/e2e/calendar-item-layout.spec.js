@@ -47,14 +47,15 @@ test.describe('Calendar item layout', () => {
 		const itemBefore = await item.boundingBox();
 
 		await item.locator('.item-headline').click();
-		await expect(item.locator('.item-overlay')).toBeVisible();
+		const modal = page.locator('.ef-calendar-quick-edit-modal');
+		await expect(modal).toBeVisible();
 
 		expect((await item.boundingBox()).height).toBe(itemBefore.height);
 		expect((await row.boundingBox()).height).toBe(before.height);
 
 		// Closing it leaves the row as it was too.
 		await page.keyboard.press('Escape');
-		await expect(cell.locator('li.day-item.active')).toHaveCount(0);
+		await expect(modal).toBeHidden();
 		expect((await item.boundingBox()).height).toBe(itemBefore.height);
 		expect((await row.boundingBox()).height).toBe(before.height);
 	});
