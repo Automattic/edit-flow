@@ -25,7 +25,7 @@ global $edit_flow;
 		<tr class="form-field form-required">
 			<th scope="row" valign="top"><label for="name"><?php esc_html_e( 'Custom Status', 'edit-flow' ); ?></label></th>
 			<?php $readonly_attr = 'draft' === $custom_status->slug ? 'readonly="readonly"' : ''; ?>
-			<td><input name="name" id="name" type="text" value="<?php echo esc_attr( $name ); ?>" size="40" aria-required="true" <?php echo esc_attr( $readonly_attr ); ?> />
+			<td><input name="name" id="name" type="text" value="<?php echo esc_attr( $name ); ?>" size="40" maxlength="20" aria-required="true" <?php echo esc_attr( $readonly_attr ); ?> />
 			<?php $edit_flow->settings->helper_print_error_or_description( 'name', __( 'The name is used to identify the status. (Max: 20 characters)', 'edit-flow' ) ); ?>
 			</td>
 		</tr>

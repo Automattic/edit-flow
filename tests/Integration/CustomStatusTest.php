@@ -32,6 +32,13 @@ class CustomStatusTest extends TestCase {
 		self::$ef_custom_status = $edit_flow->custom_status;
 		self::$ef_custom_status->install();
 		self::$ef_custom_status->init();
+
+		// The REST API lists the allowed post statuses once, when it is first used. Start afresh,
+		// in case a test class that ran earlier used it before these statuses were registered.
+		$GLOBALS['wp_rest_server'] = null;
+		foreach ( array( 'post', 'page' ) as $post_type ) {
+			get_post_type_object( $post_type )->rest_controller = null;
+		}
 	}
 
 	public static function wpTearDownAfterClass() {
@@ -1119,5 +1126,36 @@ class CustomStatusTest extends TestCase {
 
 		$this->assertEmpty( get_queried_object()->post_name );
 		$this->assertNotContains( 'page-my-test-page.php', $this->capture_page_template_candidates() );
+	}
+
+	/**
+	 * List tables and the calendar build a preview link for every post. Those links carry no
+	 * preview_nonce, so there is nothing to strip and no autosave should be looked up.
+	 */
+	public function test_preview_link_without_nonce_skips_autosave_lookup() {
+		global $edit_flow, $wpdb;
+
+		$post = get_post( self::factory()->post->create( array( 'post_status' => 'pitch' ) ) );
+		$link = home_url( '/?p=' . $post->ID . '&preview=true' );
+
+		$queries = $wpdb->num_queries;
+		$result  = $edit_flow->custom_status->fix_preview_link_part_three( $link, $post );
+
+		$this->assertSame( $queries, $wpdb->num_queries, 'No autosave query should run for a link without a nonce.' );
+		$this->assertSame( $link, $result );
+	}
+
+	/**
+	 * A preview link with a nonce and no differing autosave still has the nonce removed.
+	 */
+	public function test_preview_link_with_nonce_and_no_autosave_drops_nonce() {
+		global $edit_flow;
+
+		$post = get_post( self::factory()->post->create( array( 'post_status' => 'pitch' ) ) );
+		$link = home_url( '/?p=' . $post->ID . '&preview=true&preview_nonce=abc123' );
+
+		$result = $edit_flow->custom_status->fix_preview_link_part_three( $link, $post );
+
+		$this->assertStringNotContainsString( 'preview_nonce', $result );
 	}
 }

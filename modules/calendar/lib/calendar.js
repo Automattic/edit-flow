@@ -131,7 +131,9 @@ jQuery( document ).ready( function ( $ ) {
 	function show_save_error() {
 		$( '.editing' )
 			.next( '.spinner' )
-			.replaceWith( '<span class="edit-flow-error-message">Error saving metadata.</span>' );
+			.replaceWith(
+				$( '<span class="edit-flow-error-message"></span>' ).text( ef_calendar_params.error_saving_metadata )
+			);
 	}
 
 	// Hide a message. Used by setTimeout()
@@ -413,7 +415,11 @@ jQuery( document ).ready( function ( $ ) {
 			$form
 				.find( '.post-insert-dialog-controls' )
 				.show()
-				.before( jQuery( '<div class="error"></div>' ).text( 'Error: ' + error_msg ) );
+				.before(
+					jQuery( '<div class="error"></div>' ).text(
+						ef_calendar_params.error_message.replace( '%s', error_msg )
+					)
+				);
 		}, // display_errors
 	};
 

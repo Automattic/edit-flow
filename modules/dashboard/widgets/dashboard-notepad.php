@@ -34,12 +34,44 @@ class EF_Dashboard_Notepad_Widget {
 	 */
 	public function init() {
 
-		register_post_type( self::notepad_post_type, array(
-			'rewrite' => false,
-			'label'   => __( 'Dashboard Note', 'edit-flow' ),
-		));
-
+		/**
+		 * Filters the capability needed to write the shared dashboard notepad.
+		 *
+		 * Users who can see dashboard widgets but lack this capability see the note
+		 * read-only. Filtered before registration, because the post type's
+		 * capabilities are built from it.
+		 *
+		 * @since 0.8
+		 * @since 0.11.2 Every capability of the `dashboard-note` post type resolves to
+		 *               the returned value, and the widget shows only notes whose
+		 *               author holds it.
+		 *
+		 * @param string $edit_cap Capability name. Default 'edit_others_posts'.
+		 */
 		$this->edit_cap = apply_filters( 'ef_dashboard_notepad_edit_cap', $this->edit_cap );
+
+		register_post_type( self::notepad_post_type, array(
+			'rewrite'         => false,
+			'label'           => __( 'Dashboard Note', 'edit-flow' ),
+			'capability_type' => 'dashboard_note',
+			'map_meta_cap'    => true,
+			'capabilities'    => array_fill_keys(
+				array(
+					'create_posts',
+					'edit_posts',
+					'edit_others_posts',
+					'edit_private_posts',
+					'edit_published_posts',
+					'publish_posts',
+					'read_private_posts',
+					'delete_posts',
+					'delete_others_posts',
+					'delete_private_posts',
+					'delete_published_posts',
+				),
+				$this->edit_cap
+			),
+		));
 
 		add_action( 'admin_init', array( $this, 'handle_notepad_update' ) );
 	}
@@ -79,6 +111,30 @@ class EF_Dashboard_Notepad_Widget {
 	}
 
 	/**
+	 * Get the newest note whose author can edit the notepad.
+	 *
+	 * Notes by authors who no longer exist, or who don't hold the capability, are skipped but not deleted.
+	 *
+	 * @return WP_Post|null The note, or null if there isn't one to show.
+	 */
+	private function get_current_note() {
+		// There is normally a single note, updated in place, so one bounded query is enough.
+		$notes = get_posts( array(
+			'posts_per_page' => 100,
+			'post_status'    => 'draft',
+			'post_type'      => self::notepad_post_type,
+		) );
+
+		foreach ( $notes as $note ) {
+			if ( user_can( (int) $note->post_author, $this->edit_cap ) ) {
+				return $note;
+			}
+		}
+
+		return null;
+	}
+
+	/**
 	 * Notepad Widget
 	 * Editors can leave notes in the dashboard for authors and contributors
 	 *
@@ -86,16 +142,9 @@ class EF_Dashboard_Notepad_Widget {
 	 */
 	public function notepad_widget() {
 
-		$args = array(
-			'posts_per_page' => 1,
-			'post_status'    => 'draft',
-			'post_type'      => self::notepad_post_type,
-		);
-
-		$posts        = get_posts( $args );
-		$current_note = ( ! empty( $posts[0]->post_content ) ) ? $posts[0]->post_content : '';
-		$current_id   = ( ! empty( $posts[0]->ID ) ) ? $posts[0]->ID : 0;
-		$current_post = ( ! empty( $posts[0] ) ) ? $posts[0] : false;
+		$current_post = $this->get_current_note();
+		$current_note = $current_post ? $current_post->post_content : '';
+		$current_id   = $current_post ? $current_post->ID : 0;
 
 		if ( $current_post ) {
 			// translators: %1$s is the author name, %2$s is the date the note was last updated.

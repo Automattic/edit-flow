@@ -180,7 +180,7 @@ jQuery( document ).ready( function () {
 	// Update "Save" button text
 	function ef_update_save_button( text ) {
 		if ( ! text ) {
-			text = i18n.save_as + ' ' + jQuery( 'select[name="post_status"] :selected' ).text();
+			text = i18n.save_as.replace( '%s', jQuery( 'select[name="post_status"] :selected' ).text() );
 		}
 		jQuery( ':input#save-post' ).attr( 'value', text );
 	}

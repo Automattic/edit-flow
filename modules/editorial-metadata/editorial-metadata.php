@@ -319,7 +319,16 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 								break;
 						}
 					}
-					// Allow users to filter out rules if there's something wonky.
+					/**
+					 * Filters the CSS used to size Editorial Metadata columns on the Posts screen.
+					 *
+					 * Only runs when at least one field is set to show on the Posts screen. HTML
+					 * tags are stripped from selectors and declarations before they're printed.
+					 *
+					 * @since 0.7
+					 *
+					 * @param array $css_rules CSS selectors mapped to arrays of declarations.
+					 */
 					$css_rules = apply_filters( 'ef_editorial_metadata_manage_posts_css_rules', $css_rules );
 
 					$css_lines = array();
@@ -353,8 +362,8 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 
 			register_taxonomy( self::metadata_taxonomy, $supported_post_types,
 				array(
-					'public'  => false,
-					'labels'  => array(
+					'public'       => false,
+					'labels'       => array(
 						'name'          => _x( 'Editorial Metadata', 'taxonomy general name', 'edit-flow' ),
 						'singular_name' => _x( 'Editorial Metadata', 'taxonomy singular name', 'edit-flow' ),
 						'search_items'  => __( 'Search Editorial Metadata', 'edit-flow' ),
@@ -365,7 +374,13 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 						'add_new_item'  => __( 'Add New Editorial Metadata', 'edit-flow' ),
 						'new_item_name' => __( 'New Editorial Metadata', 'edit-flow' ),
 					),
-					'rewrite' => false,
+					'rewrite'      => false,
+					'capabilities' => array(
+						'manage_terms' => 'manage_options',
+						'edit_terms'   => 'manage_options',
+						'delete_terms' => 'manage_options',
+						'assign_terms' => 'manage_options',
+					),
 				)
 			);
 		}
@@ -383,10 +398,25 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 			foreach ( $terms as $term ) {
 				$meta_key = $this->get_postmeta_key( $term );
 
-				// Mirror the sanitisation applied on the classic (metabox) save path so the
-				// REST/Gutenberg write path cannot store unsanitised values. Paragraph fields
-				// keep their line breaks; every other type is treated as a single line.
-				$sanitize_callback = ( 'paragraph' === $term->type ) ? 'sanitize_textarea_field' : 'sanitize_text_field';
+				// Sanitize to the same values as the classic (metabox) save path, whichever way the
+				// meta is written. Paragraph fields keep their line breaks; every other type is
+				// treated as a single line.
+				switch ( $term->type ) {
+					case 'paragraph':
+						$sanitize_callback = 'sanitize_textarea_field';
+						break;
+					case 'checkbox':
+					case 'date':
+					case 'number':
+					case 'user':
+						$type              = $term->type;
+						$sanitize_callback = function ( $value ) use ( $type ) {
+							return $this->sanitize_typed_value( $value, $type );
+						};
+						break;
+					default:
+						$sanitize_callback = 'sanitize_text_field';
+				}
 
 				foreach ( $supported_post_types as $post_type ) {
 					register_post_meta(
@@ -404,6 +434,58 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 					);
 				}
 			}
+		}
+
+		/**
+		 * Sanitize a value for a field type that only holds certain values.
+		 *
+		 * The meta is registered as a string, so the result is always a string. A blank value stays
+		 * blank, as that is how a field is cleared.
+		 *
+		 * @param mixed  $value The value to sanitize.
+		 * @param string $type  The field type: checkbox, date, number or user.
+		 * @return string The sanitized value, or an empty string if it isn't valid for the type.
+		 */
+		private function sanitize_typed_value( $value, $type ) {
+			$value = is_scalar( $value ) ? sanitize_text_field( $value ) : '';
+			if ( '' === $value ) {
+				return '';
+			}
+
+			switch ( $type ) {
+				case 'checkbox':
+					return rest_sanitize_boolean( $value ) ? '1' : '0';
+				case 'date':
+					$timestamp = $this->get_valid_timestamp( $value );
+					return false === $timestamp ? '' : (string) $timestamp;
+				case 'number':
+					return (string) (int) $value;
+				case 'user':
+					return is_numeric( $value ) && get_userdata( (int) $value ) ? (string) (int) $value : '';
+				default:
+					return $value;
+			}
+		}
+
+		/**
+		 * Get a date field's value as a timestamp that can be formatted.
+		 *
+		 * Core's date functions don't support years of more than four digits.
+		 *
+		 * @param mixed $value The field value.
+		 * @return int|false The timestamp, or false if the value isn't a timestamp between the years 0 and 9999.
+		 */
+		private function get_valid_timestamp( $value ) {
+			if ( ! is_numeric( $value ) ) {
+				return false;
+			}
+
+			$timestamp = (float) $value;
+			if ( $timestamp < -62167219200 || $timestamp > 253402300799 ) {
+				return false;
+			}
+
+			return (int) $timestamp;
 		}
 
 		/**
@@ -489,9 +571,9 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				$message = __( 'No editorial metadata available.', 'edit-flow' );
 				if ( current_user_can( 'manage_options' ) ) {
 					/* translators: 1: The link to add editorial metadata fields */
-					$message .= sprintf( __( ' <a href="%s">Add fields to get started</a>.', 'edit-flow' ), $this->get_link() );
+					$message .= ' ' . sprintf( __( '<a href="%s">Add fields to get started</a>.', 'edit-flow' ), $this->get_link() );
 				} else {
-					$message .= esc_html__( ' Encourage your site administrator to configure your editorial workflow by adding editorial metadata.', 'edit-flow' );
+					$message .= ' ' . esc_html__( 'Encourage your site administrator to configure your editorial workflow by adding editorial metadata.', 'edit-flow' );
 				}
 				echo '<p>' . wp_kses( $message, 'a' ) . '</p>';
 			} else {
@@ -506,15 +588,14 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 					} else {
 						$description_span = '';
 					}
-					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- This is for the escaping of type.
-					echo "<div class='" . esc_attr( self::metadata_taxonomy ) . ' ' . esc_attr( self::metadata_taxonomy ) . "_$type'>";
+					echo "<div class='" . esc_attr( self::metadata_taxonomy ) . ' ' . esc_attr( self::metadata_taxonomy . '_' . $type ) . "'>";
 					switch ( $type ) {
 						case 'date':
 							$date_value   = '';
 							$time_value   = '';
 							$hidden_value = '';
-							if ( ! empty( $current_metadata ) ) {
-								$timestamp    = intval( $current_metadata );
+							$timestamp    = $this->get_valid_timestamp( $current_metadata );
+							if ( $timestamp ) {
 								$date_value   = date_i18n( 'M d Y', $timestamp );
 								$hidden_value = date( 'Y-m-d', $timestamp );
 								// Only show time if it's not midnight (00:00).
@@ -581,6 +662,19 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 								'name'            => $postmeta_key,
 								'selected'        => $current_metadata,
 							);
+							/**
+							 * Filters the arguments for the user dropdown shown for each User field.
+							 *
+							 * No field object is passed, so check `$user_dropdown_args['name']`, the
+							 * field's meta key, to change one field only. Keep 'name' unchanged, or the
+							 * value won't be saved from the classic editor.
+							 *
+							 * @since 0.8
+							 *
+							 * @param array $user_dropdown_args Arguments for wp_dropdown_users(). Default 'show_option_all',
+							 *                                  'name' set to the field's meta key, and 'selected' set to
+							 *                                  the current value.
+							 */
 							$user_dropdown_args = apply_filters( 'ef_editorial_metadata_user_dropdown_args', $user_dropdown_args );
 							wp_dropdown_users( $user_dropdown_args );
 							break;
@@ -667,6 +761,21 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 					update_post_meta( $post_id, $key, $new_metadata );
 				}
 
+				/**
+				 * Fires for each field when the Editorial Metadata box is submitted with a post.
+				 *
+				 * Fires for every field, whether or not its value changed, after the value has
+				 * been saved or deleted. It doesn't fire when values are written another way,
+				 * such as through the REST API, update_post_meta() or WP-CLI.
+				 *
+				 * @since 0.8
+				 *
+				 * @param string $key          The field's meta key, for example '_ef_editorial_meta_date_first-draft-date'.
+				 * @param string $new_metadata The value saved, as a string. When the field was cleared and its
+				 *                             meta deleted, the submitted empty value.
+				 * @param int    $post_id      The post's ID.
+				 * @param string $type         The field type.
+				 */
 				do_action( 'ef_editorial_metadata_field_updated', $key, $new_metadata, $post_id, $type );
 			}
 		}
@@ -742,36 +851,47 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				return $this->editorial_metadata_terms_cache[ $arg_hash ];
 			}
 
+			/**
+			 * Filters the order in which the Editorial Metadata fields are fetched.
+			 *
+			 * Fields are then sorted by their saved position, so this order only affects
+			 * fields with no position, or with the same position as another field. The
+			 * field list is cached for the rest of the request.
+			 *
+			 * @since 0.6
+			 *
+			 * @param string $orderby The 'orderby' value for get_terms(). Default 'name'.
+			 */
 			$terms = get_terms( array(
 				'taxonomy'   => self::metadata_taxonomy,
 				'orderby'    => apply_filters( 'ef_editorial_metadata_term_order', 'name' ),
 				'hide_empty' => false,
 			));
 
-			$ordered_terms = array();
-			$hold_to_end   = array();
+			$supported_types = $this->get_supported_metadata_types();
+			$ordered_terms   = array();
+			$hold_to_end     = array();
 			// Order the terms.
 			foreach ( $terms as $key => $term ) {
 
-				// Unencode and set all of our pseudo term meta because we need the position and viewable if they exist.
-				// First do an array_merge() on the term object to make sure the keys exist, then array_merge()
-				// any values that may already exist.
-				$unencoded_description = $this->get_unencoded_description( $term->description );
-				$defaults              = array(
-					'description' => '',
-					'viewable'    => false,
-					'position'    => false,
-				);
-				$term                  = array_merge( $defaults, (array) $term );
-				if ( is_array( $unencoded_description ) ) {
-					$term = array_merge( $term, $unencoded_description );
+				// Unencode our pseudo term meta. A field without a supported type can't be displayed or saved.
+				$pseudo_meta = $this->get_unencoded_description( $term->description );
+				$type        = is_array( $pseudo_meta ) && isset( $pseudo_meta['type'] ) ? $pseudo_meta['type'] : null;
+				if ( ! is_string( $type ) || ! isset( $supported_types[ $type ] ) ) {
+					continue;
 				}
-				$term = (object) $term;
+
 				// We used to store the description field in a funny way.
-				if ( isset( $term->desc ) ) {
-					$term->description = $term->desc;
-					unset( $term->desc );
-				}
+				$description = $pseudo_meta['desc'] ?? $pseudo_meta['description'] ?? '';
+				$position    = $pseudo_meta['position'] ?? 0;
+
+				// Only these properties are stored in the description; everything else comes from the term itself.
+				$term              = (object) (array) $term;
+				$term->description = is_scalar( $description ) ? (string) $description : '';
+				$term->viewable    = ! empty( $pseudo_meta['viewable'] );
+				$term->position    = is_scalar( $position ) ? (int) $position : 0;
+				$term->type        = $type;
+
 				// Only add the term to the ordered array if it has a set position and doesn't conflict with another key.
 				// Otherwise, hold it for later.
 				if ( $term->position && ! array_key_exists( $term->position, $ordered_terms ) ) {
@@ -842,7 +962,7 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				foreach ( $terms as $term ) {
 					// Prefixing slug with module slug because it isn't stored prefixed and we want to avoid collisions.
 					$key                   = $this->module->slug . '-' . $term->slug;
-					$posts_columns[ $key ] = $term->name;
+					$posts_columns[ $key ] = esc_html( $term->name );
 				}
 			}
 			return $posts_columns;
@@ -879,13 +999,24 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 		 */
 		public function action_parse_query( $query ) {
 
-			if ( is_admin() && false !== stripos( get_query_var( 'orderby' ), $this->module->slug ) ) {
-				$term_slug = sanitize_key( str_replace( $this->module->slug . '-', '', get_query_var( 'orderby' ) ) );
-				$term      = $this->get_editorial_metadata_term_by( 'slug', $term_slug );
-				$meta_key  = $this->get_postmeta_key( $term );
-				set_query_var( 'meta_key', $meta_key );
-				set_query_var( 'orderby', 'meta_value_num' );
+			$orderby = get_query_var( 'orderby' );
+			$prefix  = $this->module->slug . '-';
+			if ( ! is_admin() || ! is_string( $orderby ) || 0 !== strpos( $orderby, $prefix ) ) {
+				return;
 			}
+
+			// Only the fields registered in filter_manage_posts_sortable_columns() can be ordered by.
+			$terms = $this->get_editorial_metadata_terms( array(
+				'viewable' => true,
+				'type'     => 'date',
+				'slug'     => sanitize_title( substr( $orderby, strlen( $prefix ) ) ),
+			) );
+			if ( empty( $terms ) ) {
+				return;
+			}
+
+			set_query_var( 'meta_key', $this->get_postmeta_key( array_shift( $terms ) ) );
+			set_query_var( 'orderby', 'meta_value_num' );
 		}
 
 		/**
@@ -1019,14 +1150,15 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 			$output = '';
 			switch ( $term->type ) {
 				case 'date':
-					if ( empty( $pm_value ) ) {
+					$timestamp = $this->get_valid_timestamp( $pm_value );
+					if ( ! $timestamp ) {
 						break;
 					}
 
 					// All day vs. day and time.
-					$date = date( get_option( 'date_format' ), $pm_value );
-					$time = date( get_option( 'time_format' ), $pm_value );
-					if ( '0000' == date( 'Hi', $pm_value ) ) {
+					$date = date_i18n( get_option( 'date_format' ), $timestamp );
+					$time = date_i18n( get_option( 'time_format' ), $timestamp );
+					if ( '0000' == date( 'Hi', $timestamp ) ) {
 						$pm_value = $date;
 					} else {
 						/* translators: 1: date, 2: time */
@@ -1075,18 +1207,18 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 		 */
 		public function update_editorial_metadata_term( $term_id, $args ) {
 
-			$new_args = array();
 			$old_term = $this->get_editorial_metadata_term_by( 'id', $term_id );
-			if ( $old_term ) {
-				$old_args = array(
-					'position'    => $old_term->position,
-					'name'        => $old_term->name,
-					'slug'        => $old_term->slug,
-					'description' => $old_term->description,
-					'type'        => $old_term->type,
-					'viewable'    => $old_term->viewable,
-				);
+			if ( ! $old_term ) {
+				return new WP_Error( 'term-missing', $this->module->messages['term-missing'] );
 			}
+			$old_args = array(
+				'position'    => $old_term->position,
+				'name'        => $old_term->name,
+				'slug'        => $old_term->slug,
+				'description' => $old_term->description,
+				'type'        => $old_term->type,
+				'viewable'    => $old_term->viewable,
+			);
 			$new_args = array_merge( $old_args, $args );
 
 			// We're encoding metadata that isn't supported by default in the term's description field.
@@ -1528,7 +1660,7 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				$wp_list_table->single_row( $return );
 				wp_die();
 			} else {
-				/* Translators: 1: the name of the term that could not be found */
+				/* translators: %s: name of the term that could not be updated */
 				$change_error = new WP_Error( 'invalid', sprintf( __( 'Could not update the term: <strong>%s</strong>', 'edit-flow' ), esc_html( $metadata_name ) ) );
 				wp_die( wp_kses( $change_error->get_error_message(), array( 'strong' => array() ) ) );
 			}
@@ -1720,33 +1852,33 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				?>
 		<table class="form-table">
 			<tr class="form-field form-required">
-				<th scope="row" valign="top"><label for="name"><?php _e( 'Name', 'edit-flow' ); ?></label></th>
+				<th scope="row" valign="top"><label for="name"><?php esc_html_e( 'Name', 'edit-flow' ); ?></label></th>
 				<td><input name="name" id="name" type="text" value="<?php echo esc_attr( $name ); ?>" size="40" aria-required="true" />
 				<?php $edit_flow->settings->helper_print_error_or_description( 'name', __( 'The name is for labeling the metadata field.', 'edit-flow' ) ); ?>
 			</tr>
 			<tr class="form-field">
-				<th scope="row" valign="top"><?php _e( 'Slug', 'edit-flow' ); ?></th>
+				<th scope="row" valign="top"><?php esc_html_e( 'Slug', 'edit-flow' ); ?></th>
 				<td>
 					<input type="text" disabled="disabled" value="<?php echo esc_attr( $term->slug ); ?>" />
-					<p class="description"><?php _e( 'The slug cannot be changed once the term has been created.', 'edit-flow' ); ?></p>
+					<p class="description"><?php esc_html_e( 'The slug cannot be changed once the term has been created.', 'edit-flow' ); ?></p>
 				</td>
 			</tr>
 			<tr class="form-field">
-				<th scope="row" valign="top"><label for="description"><?php _e( 'Description', 'edit-flow' ); ?></label></th>
+				<th scope="row" valign="top"><label for="description"><?php esc_html_e( 'Description', 'edit-flow' ); ?></label></th>
 				<td>
 					<textarea name="description" id="description" rows="5" cols="50" style="width: 97%;"><?php echo esc_html( $description ); ?></textarea>
 				<?php $edit_flow->settings->helper_print_error_or_description( 'description', __( 'The description can be used to communicate with your team about what the metadata is for.', 'edit-flow' ) ); ?>
 				</td>
 			</tr>
 			<tr class="form-field">
-				<th scope="row" valign="top"><?php _e( 'Type', 'edit-flow' ); ?></th>
+				<th scope="row" valign="top"><?php esc_html_e( 'Type', 'edit-flow' ); ?></th>
 				<td>
 					<input type="text" disabled="disabled" value="<?php echo esc_attr( $metadata_types[ $type ] ); ?>" />
-					<p class="description"><?php _e( 'The metadata type cannot be changed once created.', 'edit-flow' ); ?></p>
+					<p class="description"><?php esc_html_e( 'The metadata type cannot be changed once created.', 'edit-flow' ); ?></p>
 				</td>
 			</tr>
 			<tr class="form-field">
-				<th scope="row" valign="top"><?php _e( 'Viewable', 'edit-flow' ); ?></th>
+				<th scope="row" valign="top"><?php esc_html_e( 'Viewable', 'edit-flow' ); ?></th>
 				<td>
 					<?php
 						$metadata_viewable_options = array(
@@ -1766,7 +1898,7 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 		</table>
 		<p class="submit">
 				<?php submit_button( __( 'Update Metadata Term', 'edit-flow' ), 'primary', 'submit', false ); ?>
-		<a class="cancel-settings-link" href="<?php echo esc_url( add_query_arg( 'page', $this->module->settings_slug, get_admin_url( null, 'admin.php' ) ) ); ?>"><?php _e( 'Cancel', 'edit-flow' ); ?></a>
+		<a class="cancel-settings-link" href="<?php echo esc_url( add_query_arg( 'page', $this->module->settings_slug, get_admin_url( null, 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Cancel', 'edit-flow' ); ?></a>
 		</p>
 		</form>
 
@@ -1808,22 +1940,22 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 			<?php // phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Form fields escaped with esc_attr() or compared against whitelists. ?>
 			<form class="add:the-list:" action="<?php echo esc_url( add_query_arg( array( 'page' => $this->module->settings_slug ), get_admin_url( null, 'admin.php' ) ) ); ?>" method="post" id="addmetadata" name="addmetadata">
 			<div class="form-field form-required">
-				<label for="metadata_name"><?php _e( 'Name', 'edit-flow' ); ?></label>
+				<label for="metadata_name"><?php esc_html_e( 'Name', 'edit-flow' ); ?></label>
 					<input type="text" aria-required="true" size="20" maxlength="200" id="metadata_name" name="metadata_name" value="<?php echo ( empty( $_POST['metadata_name'] ) ? '' : esc_attr( wp_unslash( $_POST['metadata_name'] ) ) ); ?>" />
 				<?php $edit_flow->settings->helper_print_error_or_description( 'name', __( 'The name is for labeling the metadata field.', 'edit-flow' ) ); ?>
 			</div>
 			<div class="form-field form-required">
-				<label for="metadata_slug"><?php _e( 'Slug', 'edit-flow' ); ?></label>
+				<label for="metadata_slug"><?php esc_html_e( 'Slug', 'edit-flow' ); ?></label>
 					<input type="text" aria-required="true" size="20" maxlength="200" id="metadata_slug" name="metadata_slug" value="<?php echo ( empty( $_POST['metadata_slug'] ) ? '' : esc_attr( wp_unslash( $_POST['metadata_slug'] ) ) ); ?>" />
 				<?php $edit_flow->settings->helper_print_error_or_description( 'slug', __( 'The "slug" is the URL-friendly version of the name. It is usually all lowercase and contains only letters, numbers, and hyphens.', 'edit-flow' ) ); ?>
 			</div>
 			<div class="form-field">
-				<label for="metadata_description"><?php _e( 'Description', 'edit-flow' ); ?></label>
+				<label for="metadata_description"><?php esc_html_e( 'Description', 'edit-flow' ); ?></label>
 					<textarea cols="40" rows="5" id="metadata_description" name="metadata_description"><?php echo ( empty( $_POST['metadata_description'] ) ? '' : esc_textarea( sanitize_textarea_field( wp_unslash( $_POST['metadata_description'] ) ) ) ); ?></textarea>
 				<?php $edit_flow->settings->helper_print_error_or_description( 'description', __( 'The description can be used to communicate with your team about what the metadata is for.', 'edit-flow' ) ); ?>
 			</div>
 			<div class="form-field form-required">
-				<label for="metadata_type"><?php _e( 'Type', 'edit-flow' ); ?></label>
+				<label for="metadata_type"><?php esc_html_e( 'Type', 'edit-flow' ); ?></label>
 				<?php
 					$metadata_types = $this->get_supported_metadata_types();
 					// Select the previously selected metadata type if a valid one exists.
@@ -1837,7 +1969,7 @@ if ( ! class_exists( 'EF_Editorial_Metadata' ) ) {
 				<?php $edit_flow->settings->helper_print_error_or_description( 'type', __( 'Indicate the type of editorial metadata.', 'edit-flow' ) ); ?>
 			</div>
 			<div class="form-field form-required">
-				<label for="metadata_viewable"><?php _e( 'Viewable', 'edit-flow' ); ?></label>
+				<label for="metadata_viewable"><?php esc_html_e( 'Viewable', 'edit-flow' ); ?></label>
 				<?php
 					$metadata_viewable_options = array(
 						'no'  => __( 'No', 'edit-flow' ),
@@ -1943,7 +2075,7 @@ class EF_Editorial_Metadata_List_Table extends WP_List_Table {
 	 * @since 0.7
 	 */
 	public function no_items() {
-		_e( 'No editorial metadata found.', 'edit-flow' );
+		esc_html_e( 'No editorial metadata found.', 'edit-flow' );
 	}
 
 	/**
@@ -1994,9 +2126,12 @@ class EF_Editorial_Metadata_List_Table extends WP_List_Table {
 
 		switch ( $column_name ) {
 			case 'position':
-			case 'type':
 			case 'description':
 				return esc_html( $item->$column_name );
+			case 'type':
+				global $edit_flow;
+				$types = $edit_flow->editorial_metadata->get_supported_metadata_types();
+				return esc_html( $types[ $item->type ] ?? $item->type );
 			case 'viewable':
 				if ( $item->viewable ) {
 					return __( 'Yes', 'edit-flow' );
@@ -2046,7 +2181,7 @@ class EF_Editorial_Metadata_List_Table extends WP_List_Table {
 		$actions['delete delete-status'] = "<a href='$item_delete_link'>" . __( 'Delete', 'edit-flow' ) . '</a>';
 
 		$out .= $this->row_actions( $actions, false );
-		$out .= '<div class="hidden" id="inline_' . $item->term_id . '">';
+		$out .= '<div class="hidden" id="inline_' . (int) $item->term_id . '">';
 		$out .= '<div class="name">' . esc_html( $item->name ) . '</div>';
 		$out .= '<div class="description">' . esc_html( $item->description ) . '</div>';
 		$out .= '</div>';
@@ -2065,18 +2200,18 @@ class EF_Editorial_Metadata_List_Table extends WP_List_Table {
 	<form method="get" action=""><table style="display: none"><tbody id="inlineedit">
 		<tr id="inline-edit" class="inline-edit-row" style="display: none"><td colspan="<?php echo esc_attr( $this->get_column_count() ); ?>" class="colspanchange">
 			<fieldset><div class="inline-edit-col">
-				<h4><?php _e( 'Quick Edit', 'edit-flow' ); ?></h4>
+				<h4><?php esc_html_e( 'Quick Edit', 'edit-flow' ); ?></h4>
 				<label>
-					<span class="title"><?php _e( 'Name', 'edit-flow' ); ?></span>
+					<span class="title"><?php esc_html_e( 'Name', 'edit-flow' ); ?></span>
 					<span class="input-text-wrap"><input type="text" name="name" class="ptitle" value="" maxlength="200" /></span>
 				</label>
 				<label>
-					<span class="title"><?php _e( 'Description', 'edit-flow' ); ?></span>
+					<span class="title"><?php esc_html_e( 'Description', 'edit-flow' ); ?></span>
 					<span class="input-text-wrap"><input type="text" name="description" class="pdescription" value="" /></span>
 				</label>
 			</div></fieldset>
 		<p class="inline-edit-save submit">
-			<a accesskey="c" href="#inline-edit" title="<?php _e( 'Cancel', 'edit-flow' ); ?>" class="cancel button-secondary alignleft"><?php _e( 'Cancel', 'edit-flow' ); ?></a>
+			<a accesskey="c" href="#inline-edit" title="<?php esc_attr_e( 'Cancel', 'edit-flow' ); ?>" class="cancel button-secondary alignleft"><?php esc_html_e( 'Cancel', 'edit-flow' ); ?></a>
 			<?php $update_text = __( 'Update Metadata Term', 'edit-flow' ); ?>
 			<a accesskey="s" href="#inline-edit" title="<?php echo esc_attr( $update_text ); ?>" class="save button-primary alignright"><?php echo esc_html( $update_text ); ?></a>
 			<img class="waiting" style="display:none;" src="<?php echo esc_url( admin_url( 'images/wpspin_light.gif' ) ); ?>" alt="" />

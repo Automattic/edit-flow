@@ -4,9 +4,10 @@
  * Plugin URI: http://editflow.org/
  * Description: Remixing the WordPress admin for better editorial workflow options.
  * Author: Daniel Bachhuber, Scott Bressler, Mohammad Jangda, Automattic, and others
- * Version: 0.11.1
+ * Version: 0.11.2
  * Requires at least: 6.4
  * Requires PHP: 7.4
+ * Text Domain: edit-flow
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  *
@@ -36,7 +37,7 @@ if ( version_compare( phpversion(), '7.4', '<' ) ) {
 }
 
 // Define constants.
-define( 'EDIT_FLOW_VERSION', '0.11.1' );
+define( 'EDIT_FLOW_VERSION', '0.11.2' );
 define( 'EDIT_FLOW_ROOT', __DIR__ );
 define( 'EDIT_FLOW_FILE_PATH', EDIT_FLOW_ROOT . '/' . basename( __FILE__ ) );
 define( 'EDIT_FLOW_URL', plugins_url( '/', __FILE__ ) );
@@ -178,9 +179,11 @@ class edit_flow {
 		}
 
 		/**
-		 * Fires after edit_flow has loaded all Edit Flow internal modules.
+		 * Fires once every Edit Flow module object has been created and registered.
 		 *
-		 * Plugin authors can hook into this action, include their own modules add them to the $edit_flow object
+		 * Runs on `init`, before any module settings are loaded from the database.
+		 *
+		 * @since 0.7
 		 */
 		do_action( 'ef_modules_loaded' );
 	}
@@ -199,11 +202,14 @@ class edit_flow {
 		add_action( 'admin_init', array( $this, 'action_admin_init' ) );
 
 		/**
-		 * Fires after setup of all edit_flow actions.
+		 * Fires once Edit Flow has added its own `init` and `admin_init` callbacks.
 		 *
-		 * Plugin authors can hook into this action to manipulate the edit_flow class after initial actions have been registered.
+		 * Runs while the Edit Flow instance is being created on `plugins_loaded`, before
+		 * any modules are loaded and before `global $edit_flow` is set.
 		 *
-		 * @param edit_flow $this The core edit flow class
+		 * @since 0.7.4
+		 *
+		 * @param edit_flow $edit_flow The Edit Flow instance, passed by reference.
 		 */
 		do_action_ref_array( 'editflow_after_setup_actions', array( &$this ) );
 	}
@@ -230,9 +236,11 @@ class edit_flow {
 		}
 
 		/**
-		 * Fires after edit_flow has loaded all modules and module options.
+		 * Fires on `init` after every enabled Edit Flow module has started.
 		 *
-		 * Plugin authors can hook into this action to trigger functionaltiy after all Edit Flow module's have been loaded.
+		 * Use it for code that relies on Edit Flow's modules being ready.
+		 *
+		 * @since 0.6.1
 		 */
 		do_action( 'ef_init' );
 	}
@@ -298,9 +306,9 @@ class edit_flow {
 			'messages'             => array(
 				'settings-updated'    => __( 'Settings updated.', 'edit-flow' ),
 				'form-error'          => __( 'Please correct your form errors below and try again.', 'edit-flow' ),
-				'nonce-failed'        => __( 'Cheatin’ uh?', 'edit-flow' ),
+				'nonce-failed'        => __( 'The link you followed has expired.', 'edit-flow' ),
 				'invalid-permissions' => __( 'You do not have necessary permissions to complete this action.', 'edit-flow' ),
-				'missing-post'        => __( 'Post does not exist', 'edit-flow' ),
+				'missing-post'        => __( 'Post does not exist.', 'edit-flow' ),
 			),
 			'autoload'             => false, // Autoloading a module will remove the ability to enable or disable it.
 		);
@@ -326,11 +334,14 @@ class edit_flow {
 		++$this->modules_count;
 
 		/**
-		 * Fires after edit_flow has registered a module.
+		 * Fires once for each module as it registers itself.
 		 *
-		 * Plugin authors can hook into this action to trigger functionaltiy after a module has been loaded.
+		 * Runs during `init`. The module's settings haven't been loaded yet, and its
+		 * property on the Edit Flow object isn't set yet.
 		 *
-		 * @param string $name The name of the registered module
+		 * @since 0.7
+		 *
+		 * @param string $name The module's name, for example 'custom_status' or 'user_groups'.
 		 */
 		do_action( 'ef_module_registered', $name );
 		return $this->modules->$name;
@@ -355,9 +366,13 @@ class edit_flow {
 		}
 
 		/**
-		 * Fires after edit_flow has loaded all of the module options from the database.
+		 * Fires once every module's settings have been loaded from the database.
 		 *
-		 * Plugin authors can hook into this action to read and manipulate module settings.
+		 * Missing settings have been filled in with defaults, and the enabled modules
+		 * haven't started yet. Changes made to `EditFlow()->modules->{name}->options`
+		 * here apply for the rest of the request without being saved.
+		 *
+		 * @since 0.7
 		 */
 		do_action( 'ef_module_options_loaded' );
 	}
@@ -445,7 +460,8 @@ class edit_flow {
 			'__i18n_jquery_filterizer',
 			array(
 				'all'      => esc_html__( 'All', 'edit-flow' ),
-				'selected' => esc_html__( 'Selected', 'edit-flow' ),
+				'selected' => esc_html_x( 'Selected', 'list filter', 'edit-flow' ),
+				'search'   => esc_html__( 'Search…', 'edit-flow' ),
 			)
 		);
 	}

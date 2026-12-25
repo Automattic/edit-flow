@@ -11,7 +11,7 @@
 			background: #EAF2FA;
 		}
 	.ef-post_following_list li input {
-		float: right;
+		float: inline-end;
 	}
 	.ef-post_following_list .ef-user_displayname,
 	.ef-post_following_list .ef-usergroup_name {
@@ -38,7 +38,7 @@
 	}
 
 	#ef-post_following_box label.ef-select_all_box {
-		float: right;
+		float: inline-end;
 		margin: -20px 10px;
 	}
 
@@ -51,11 +51,11 @@
 		width: 49%;	
 	}
 	#ef-post_following_users_box {
-		float: left;
-		margin-right:10px;
+		float: inline-start;
+		margin-inline-end:10px;
 	}
 	#ef-post_following_usergroups_box {
-		float: right;
+		float: inline-end;
 	}
 		#ef-post_following_users_box .ef-post_following_list,
 		#ef-post_following_usergroups_box .ef-post_following_list {

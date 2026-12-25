@@ -191,6 +191,38 @@ class CalendarIcsSubscriptionAjaxTest extends AjaxTestCase {
 	}
 
 	/**
+	 * The feed URL's cpt parameter limits the feed to that post type.
+	 */
+	public function test_cpt_parameter_limits_feed_to_post_type(): void {
+		global $edit_flow;
+		$edit_flow->calendar->module->options->post_types = array(
+			'post' => 'on',
+			'page' => 'on',
+		);
+
+		$editor_id = $this->factory->user->create( array( 'role' => 'editor' ) );
+		$secret    = 'editor-cpt-secret-token-ddddddddd';
+		update_user_meta( $editor_id, self::SECRET_META_KEY, $secret );
+
+		$this->create_scheduled_post( $editor_id, 'PPP_SCHEDULED_POST' );
+		$this->factory->post->create( array(
+			'post_type'   => 'page',
+			'post_status' => 'future',
+			'post_author' => $editor_id,
+			'post_title'  => 'GGG_SCHEDULED_PAGE',
+			'post_date'   => date( 'Y-m-d H:i:s', time() + 2 * DAY_IN_SECONDS ),
+		) );
+
+		$this->request_as_logged_out( get_userdata( $editor_id )->user_login, $secret );
+		$_GET['cpt'] = 'page';
+		$result      = $this->dispatch_feed();
+
+		$this->assertTrue( $result['ok'] );
+		$this->assertStringContainsString( 'GGG_SCHEDULED_PAGE', $result['body'] );
+		$this->assertStringNotContainsString( 'PPP_SCHEDULED_POST', $result['body'], 'A feed limited to pages should leave out posts.' );
+	}
+
+	/**
 	 * Create a scheduled (future) post within the feed window.
 	 *
 	 * The feed renders unpublished content; in the test harness the inner WP_Query runs in

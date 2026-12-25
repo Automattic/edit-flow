@@ -119,6 +119,18 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 
 			// Set up Post Status widget but, first, check to see if it's enabled.
 			if ( 'on' == $this->module->options->post_status_widget ) {
+				/**
+				 * Filters which post types get an Unpublished Content dashboard widget.
+				 *
+				 * One widget is added for each key, in order; the values aren't used. Each
+				 * key must be a registered post type. Return an empty array to show no
+				 * Unpublished Content widgets.
+				 *
+				 * @since 0.8.3
+				 *
+				 * @param array $post_types Post type name => label. Default 'post', 'page' and
+				 *                          every public custom post type.
+				 */
 				$status_widget_post_types = apply_filters( 'ef_dashboard_psw_post_types', $this->get_all_post_types() );
 
 				foreach ( $status_widget_post_types as $post_type => $label ) {
@@ -155,6 +167,19 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 				$widget_title = __( 'Unpublished Content', 'edit-flow' );
 			}
 
+			/**
+			 * Filters the title of an Unpublished Content dashboard widget.
+			 *
+			 * WordPress prints dashboard widget titles as HTML without escaping, so escape
+			 * any text you add.
+			 *
+			 * @since 0.8.3
+			 *
+			 * @param string $widget_title   Widget title. Default 'Unpublished Content' for
+			 *                               posts, 'Unpublished Content: {plural post type
+			 *                               name}' for other post types.
+			 * @param string $post_type_slug The post type name.
+			 */
 			$widget_title = apply_filters( 'ef_dashboard_psw_title', $widget_title, $post_type_slug );
 			$args         = array(
 				'post_type' => $post_type_slug,
@@ -179,11 +204,23 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 
 			$statuses   = $this->get_post_statuses();
 			$statuses[] = (object) array(
-				'name'        => __( 'Scheduled', 'edit-flow' ),
+				'name'        => _x( 'Scheduled', 'post status', 'edit-flow' ),
 				'description' => '',
 				'slug'        => 'future',
 			);
-			$statuses   = apply_filters( 'ef_dashboard_post_status_widget_statuses', $statuses );
+			/**
+			 * Filters the statuses counted in an Unpublished Content dashboard widget.
+			 *
+			 * Runs each time a widget is displayed, once per post type, but doesn't receive
+			 * the post type. Each status object needs `slug` (a registered post status) and
+			 * `name` (the label).
+			 *
+			 * @since 0.7.4
+			 *
+			 * @param object[] $statuses Status objects with `name`, `slug` and `description`.
+			 *                           Default Edit Flow's statuses plus Scheduled.
+			 */
+			$statuses = apply_filters( 'ef_dashboard_post_status_widget_statuses', $statuses );
 			// If custom statuses are enabled, we'll output a link to edit the terms just below the post counts.
 			if ( $this->module_enabled( 'custom_status' ) ) {
 				$edit_custom_status_url = add_query_arg( 'page', 'ef-custom-status-settings', get_admin_url( null, 'admin.php' ) );
@@ -203,7 +240,7 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 								<a href="<?php echo esc_url( $filter_link ); ?>">
 									<?php
 									$slug = $status->slug;
-									echo esc_html( $post_count->$slug );
+									echo esc_html( number_format_i18n( $post_count->$slug ?? 0 ) );
 									?>
 								</a>
 							</td>
@@ -216,7 +253,7 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 				</tbody>
 			</table>
 				<?php if ( isset( $edit_custom_status_url ) ) : ?>
-				<span class="small"><a href="<?php echo esc_url( $edit_custom_status_url ); ?>"><?php _e( 'Edit Custom Statuses', 'edit-flow' ); ?></a></span>
+				<span class="small"><a href="<?php echo esc_url( $edit_custom_status_url ); ?>"><?php esc_html_e( 'Edit Custom Statuses', 'edit-flow' ); ?></a></span>
 			<?php endif; ?>
 		</div>
 			<?php
@@ -242,7 +279,12 @@ if ( ! class_exists( 'EF_Dashboard' ) ) {
 					?>
 					<li>
 						<h4><a href="<?php echo esc_url( $url ); ?>" title="<?php esc_attr_e( 'Edit this post', 'edit-flow' ); ?>"><?php echo esc_html( $title ); ?></a></h4>
-						<span class="ef-myposts-timestamp"><?php esc_html_e( 'This post was last updated on', 'edit-flow' ); ?> <?php echo esc_html( get_the_time( 'F j, Y \\a\\t g:i a', $post ) ); ?></span>
+						<span class="ef-myposts-timestamp">
+						<?php
+						/* translators: 1: date, 2: time */
+						echo esc_html( sprintf( __( 'This post was last updated on %1$s at %2$s', 'edit-flow' ), get_the_modified_time( get_option( 'date_format' ), $post ), get_the_modified_time( get_option( 'time_format' ), $post ) ) );
+						?>
+						</span>
 					</li>
 				<?php endforeach; ?>
 			<?php else : ?>

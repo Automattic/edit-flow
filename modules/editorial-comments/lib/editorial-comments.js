@@ -102,7 +102,7 @@ editorialCommentReply = {
 		// Validation: check to see if comment entered
 		post.content = jQuery.trim( jQuery( '#ef-replycontent' ).val() );
 		if ( ! post.content ) {
-			jQuery( '#ef-replyrow .error' ).text( 'Please enter a comment' ).show();
+			jQuery( '#ef-replyrow .error' ).text( __ef_localize_post_comment.empty_comment ).show();
 			return;
 		}
 
@@ -114,7 +114,6 @@ editorialCommentReply = {
 			jQuery( '#ef-comment_parent' ).val() == '' ? 0 : jQuery( '#ef-comment_parent' ).val();
 		post._nonce = jQuery( '#ef_comment_nonce' ).val();
 		post.post_id = jQuery( '#ef-post_id' ).val();
-		post.notification = jQuery( '#ef-reply-notifier' ).val();
 
 		// Send the request
 		jQuery.ajax( {
@@ -166,11 +165,10 @@ editorialCommentReply = {
 			return;
 		}
 
-		// Convert array of usernames into a sentence.
-		let message = usernames.pop();
-		if ( usernames.length > 0 ) {
-			message = usernames.join( ', ' ) + ' ' + __ef_localize_post_comment.and + ' ' + message + '.';
-		}
+		// Convert array of usernames into a list in the user's language, e.g. "A, B and C".
+		const message = new Intl.ListFormat( document.documentElement.lang || undefined, {
+			type: 'conjunction',
+		} ).format( usernames );
 
 		message_wrapper.removeClass( 'ef-none-selected' );
 		message_wrapper.val( message );

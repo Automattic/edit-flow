@@ -150,7 +150,7 @@ body {
 .widefat thead th {
 	font-size: 10pt;
 	font-weight: 600;
-	text-align: left;
+	text-align: start;
 	padding: 6pt 10pt;
 	background: #f0f0f1 !important;
 	border-bottom: 1pt solid #ddd;

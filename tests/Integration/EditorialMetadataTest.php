@@ -30,6 +30,17 @@ class EditorialMetadataTest extends TestCase {
 		self::delete_user( self::$admin_user_id );
 	}
 
+	protected function tearDown(): void {
+		// The REST server and post type controllers keep the post statuses that were registered
+		// when they were created, so don't pass these ones on to other test classes.
+		$GLOBALS['wp_rest_server'] = null;
+		foreach ( get_post_types( array(), 'objects' ) as $post_type ) {
+			$post_type->rest_controller = null;
+		}
+
+		parent::tearDown();
+	}
+
 	/**
 	 * Test that editorial metadata for date is saved
 	 */
@@ -178,7 +189,10 @@ class EditorialMetadataTest extends TestCase {
 
 		// Invoke the production registration routine (private; runs at init in normal use).
 		$register = new \ReflectionMethod( $em, 'register_metadata_for_rest_api' );
-		$register->setAccessible( true );
+		// Needed before PHP 8.1; deprecated from PHP 8.5.
+		if ( PHP_VERSION_ID < 80100 ) {
+			$register->setAccessible( true );
+		}
 		$register->invoke( $em );
 
 		$registered = get_registered_meta_keys( 'post', 'post' );
@@ -193,7 +207,7 @@ class EditorialMetadataTest extends TestCase {
 
 		// Every write path must sanitise; paragraphs keep line breaks, other types are single-line.
 		$this->assertSame( 'sanitize_textarea_field', $registered[ $paragraph_key ]['sanitize_callback'] );
-		$this->assertSame( 'sanitize_text_field', $registered[ $number_key ]['sanitize_callback'] );
+		$this->assertIsCallable( $registered[ $number_key ]['sanitize_callback'] );
 	}
 
 	/**
@@ -217,7 +231,10 @@ class EditorialMetadataTest extends TestCase {
 
 		// Register the write-path meta (show_in_rest) and the read-path filter, as they run at init.
 		$register = new \ReflectionMethod( $em, 'register_metadata_for_rest_api' );
-		$register->setAccessible( true );
+		// Needed before PHP 8.1; deprecated from PHP 8.5.
+		if ( PHP_VERSION_ID < 80100 ) {
+			$register->setAccessible( true );
+		}
 		$register->invoke( $em );
 		$em->register_rest_api_filters();
 

@@ -127,8 +127,11 @@ if ( ! class_exists( 'EF_Settings' ) ) {
 			global $edit_flow;
 
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonces don't need sanitization, just verification.
-			if ( ! isset( $_POST['change_module_nonce'] ) || ! wp_verify_nonce( $_POST['change_module_nonce'], 'change-edit-flow-module-nonce' ) || ! current_user_can( 'manage_options' ) ) {
-				wp_die( esc_html__( 'Cheatin’ uh?', 'edit-flow' ) );
+			if ( ! isset( $_POST['change_module_nonce'] ) || ! wp_verify_nonce( $_POST['change_module_nonce'], 'change-edit-flow-module-nonce' ) ) {
+				wp_die( esc_html( $this->module->messages['nonce-failed'] ) );
+			}
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_die( esc_html( $this->module->messages['invalid-permissions'] ) );
 			}
 
 			if ( ! isset( $_POST['module_action'], $_POST['slug'] ) ) {
@@ -334,19 +337,18 @@ if ( ! class_exists( 'EF_Settings' ) ) {
 						if ( 'off' == $mod_data->options->enabled ) {
 							echo ' hidden" style="display:none;';
 						}
-						// phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- Dynamic configure link text.
-						echo '">' . esc_html__( $mod_data->configure_link_text, 'edit-flow' ) . '</a>';
+						echo '">' . esc_html( $mod_data->configure_link_text ) . '</a>';
 					}
 					echo '<input type="submit" class="button-primary button enable-disable-edit-flow-module"';
 					if ( 'on' == $mod_data->options->enabled ) {
 						echo ' style="display:none;"';
 					}
-					echo ' value="' . esc_textarea( __( 'Enable', 'edit-flow' ) ) . '" />';
+					echo ' value="' . esc_attr__( 'Enable', 'edit-flow' ) . '" />';
 					echo '<input type="submit" class="button-secondary button-remove button enable-disable-edit-flow-module"';
 					if ( 'off' == $mod_data->options->enabled ) {
 						echo ' style="display:none;"';
 					}
-					echo ' value="' . esc_textarea( __( 'Disable', 'edit-flow' ) ) . '" />';
+					echo ' value="' . esc_attr__( 'Disable', 'edit-flow' ) . '" />';
 					echo '</p>';
 					wp_nonce_field( 'change-edit-flow-module-nonce', 'change-module-nonce-' . $mod_data->slug, false );
 					echo '</form>';
@@ -445,9 +447,12 @@ if ( ! class_exists( 'EF_Settings' ) ) {
 				return false;
 			}
 
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_die( esc_html( $this->module->messages['invalid-permissions'] ) );
+			}
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonces don't need sanitization, just verification.
-			if ( ! current_user_can( 'manage_options' ) || ! wp_verify_nonce( $_POST['_wpnonce'], $edit_flow->$module_name->module->options_group_name . '-options' ) ) {
-				wp_die( esc_html__( 'Cheatin’ uh?', 'edit-flow' ) );
+			if ( ! wp_verify_nonce( $_POST['_wpnonce'], $edit_flow->$module_name->module->options_group_name . '-options' ) ) {
+				wp_die( esc_html( $this->module->messages['nonce-failed'] ) );
 			}
 
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitization is handled by each module's settings_validate method.

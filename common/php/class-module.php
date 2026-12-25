@@ -80,7 +80,14 @@ if ( ! class_exists( 'EF_Module' ) ) {
 			// Check if the site is a production WPVIP site and only then enable it.
 			$is_analytics_enabled = $this->is_vip_site( true );
 
-			// Filter to disable it.
+			/**
+			 * Filters whether Edit Flow's analytics are enabled.
+			 *
+			 * @since 0.10.0
+			 *
+			 * @param bool $is_analytics_enabled Whether analytics are enabled. Default true on a
+			 *                                   production WordPress VIP site, otherwise false.
+			 */
 			$is_analytics_enabled = apply_filters( 'ef_should_analytics_be_enabled', $is_analytics_enabled );
 
 			return $is_analytics_enabled;
@@ -114,8 +121,8 @@ if ( ! class_exists( 'EF_Module' ) ) {
 		public function get_all_post_types() {
 
 			$allowed_post_types = array(
-				'post' => __( 'Post', 'edit-flow' ),
-				'page' => __( 'Page', 'edit-flow' ),
+				'post' => _x( 'Post', 'post type singular name', 'edit-flow' ),
+				'page' => _x( 'Page', 'post type singular name', 'edit-flow' ),
 			);
 			$custom_post_types  = $this->get_supported_post_types_for_module();
 
@@ -164,6 +171,17 @@ if ( ! class_exists( 'EF_Module' ) ) {
 				'_builtin' => false,
 				'public'   => true,
 			);
+			/**
+			 * Filters the arguments used to find the custom post types a module can support.
+			 *
+			 * Posts and Pages are always offered. Post types not in the result are dropped
+			 * from each module's post type settings for the rest of the request.
+			 *
+			 * @since 0.7.2
+			 *
+			 * @param array       $pt_args Arguments for get_post_types(). Default `array( '_builtin' => false, 'public' => true )`.
+			 * @param object|null $module  The module the post types are for. Edit Flow currently always passes null.
+			 */
 			$pt_args = apply_filters( 'edit_flow_supported_module_post_types_args', $pt_args, $module );
 			return get_post_types( $pt_args, 'objects' );
 		}
@@ -219,7 +237,7 @@ if ( ! class_exists( 'EF_Module' ) ) {
 
 			return array(
 				(object) array(
-					'name'        => __( 'Draft', 'edit-flow' ),
+					'name'        => _x( 'Draft', 'post status', 'edit-flow' ),
 					'description' => '',
 					'slug'        => 'draft',
 					'position'    => 1,
@@ -339,6 +357,18 @@ if ( ! class_exists( 'EF_Module' ) ) {
 		public function get_user_meta( $user_id, $key, $string = true ) { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.stringFound -- Legacy parameter name.
 
 			$response = null;
+			/**
+			 * Filters a Calendar or Story Budget user meta value before it is read.
+			 *
+			 * Return anything other than null to use that value instead of reading user meta.
+			 *
+			 * @since 0.5
+			 *
+			 * @param mixed  $response The value to use. Default null, which reads user meta as usual.
+			 * @param int    $user_id  The user's ID.
+			 * @param string $key      The meta key.
+			 * @param bool   $string   Whether to return a single value, as in get_user_meta().
+			 */
 			$response = apply_filters( 'ef_get_user_meta', $response, $user_id, $key, $string );
 			if ( ! is_null( $response ) ) {
 				return $response;
@@ -361,6 +391,20 @@ if ( ! class_exists( 'EF_Module' ) ) {
 		public function update_user_meta( $user_id, $key, $value, $previous = null ) {
 
 			$response = null;
+			/**
+			 * Filters the result of saving a Calendar or Story Budget user meta value, before it is saved.
+			 *
+			 * Return anything other than null to skip saving to user meta; that value is
+			 * returned to the caller instead.
+			 *
+			 * @since 0.5
+			 *
+			 * @param mixed  $response The result to return. Default null, which saves to user meta as usual.
+			 * @param int    $user_id  The user's ID.
+			 * @param string $key      The meta key.
+			 * @param mixed  $value    The value to save.
+			 * @param mixed  $previous The previous value to replace, as in update_user_meta(). Default null.
+			 */
 			$response = apply_filters( 'ef_update_user_meta', $response, $user_id, $key, $value, $previous );
 			if ( ! is_null( $response ) ) {
 				return $response;
@@ -566,6 +610,20 @@ if ( ! class_exists( 'EF_Module' ) ) {
 				),
 				'orderby'    => 'display_name',
 			);
+			/**
+			 * Filters the arguments used to fetch the users shown in the checklist of users.
+			 *
+			 * The checklist appears in the Notifications box on the post edit screen and on
+			 * the user group edit screen. Notifications applies this filter again to check
+			 * the user IDs submitted when followers are saved, so return the same arguments
+			 * in every context. Keep 'ID', 'display_name' and 'user_nicename' in 'fields'.
+			 *
+			 * @since 0.7.4
+			 *
+			 * @param array $args Arguments for get_users(). Default users with the 'publish_posts'
+			 *                    capability, with the 'ID', 'display_name', 'user_nicename' and
+			 *                    'user_email' fields, ordered by 'display_name'.
+			 */
 			$args = apply_filters( 'ef_users_select_form_get_users_args', $args );
 
 			$users = get_users( $args );
@@ -584,7 +642,20 @@ if ( ! class_exists( 'EF_Module' ) ) {
 					<li>
 						<label for="<?php echo esc_attr( $input_id . '-' . $user->ID ); ?>">
 							<div class="ef-user-subscribe-actions">
-								<?php do_action( 'ef_user_subscribe_actions', $user->ID, $checked ); ?>
+								<?php
+								/**
+								 * Fires inside each user's label in the checklist of users, before the checkbox.
+								 *
+								 * The checklist is the Notifications box on the post edit screen and the user
+								 * list on the user group edit screen. Print any markup to show beside the user.
+								 *
+								 * @since 0.9
+								 *
+								 * @param string|int $user_id The user's ID. A numeric string with the default fields.
+								 * @param bool       $checked Whether the user is ticked: following the post, or a member of the user group.
+								 */
+								do_action( 'ef_user_subscribe_actions', $user->ID, $checked );
+								?>
 								<input type="checkbox" id="<?php echo esc_attr( $input_id . '-' . $user->ID ); ?>" name="<?php echo esc_attr( $input_id ); ?>[]" value="<?php echo esc_attr( $user->ID ); ?>"
 								<?php 
 								if ( $checked ) {
@@ -601,15 +672,17 @@ if ( ! class_exists( 'EF_Module' ) ) {
 							<span class="ef-user_displayname"><?php echo esc_html( $user->display_name ); ?></span>
 							<?php
 							/**
-							 * Filters the secondary user identifier shown in the notifications list.
+							 * Filters the text shown after each user's display name in the checklist of users.
 							 *
 							 * By default, shows user_nicename for unique identification without exposing email.
-							 * Return user_email to show email addresses, or empty string to hide.
+							 * Return user_email to show email addresses, or an empty string to hide it.
+							 * The result is escaped for output.
 							 *
-							 * @since 0.10.1
+							 * @since 0.10.0
 							 *
-							 * @param string $identifier The secondary identifier to display.
-							 * @param object $user       The user object.
+							 * @param string $identifier The text to show. Default the user's nicename.
+							 * @param object $user       The user, with the fields requested in the
+							 *                           'ef_users_select_form_get_users_args' filter.
 							 */
 							$secondary_identifier = apply_filters( 'ef_user_secondary_identifier', $user->user_nicename, $user );
 							if ( ! empty( $secondary_identifier ) ) :
@@ -634,7 +707,19 @@ if ( ! class_exists( 'EF_Module' ) ) {
 		 */
 		public function add_caps_to_role( $role, $caps ) {
 
-			// In some contexts, we don't want to add caps to roles.
+			/**
+			 * Filters whether to skip adding Edit Flow's capabilities to a role.
+			 *
+			 * Edit Flow adds its capabilities once per module, on the first admin page load
+			 * after the module is installed. Return true to stop it changing roles, for
+			 * example when capabilities are managed elsewhere.
+			 *
+			 * @since 0.7
+			 *
+			 * @param bool   $kill Whether to skip adding the capabilities. Default false.
+			 * @param string $role The role name, for example 'editor'.
+			 * @param array  $caps The capability names about to be added.
+			 */
 			if ( apply_filters( 'ef_kill_add_caps_to_role', false, $role, $caps ) ) {
 				return;
 			}

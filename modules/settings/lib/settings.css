@@ -1,17 +1,17 @@
 .float-right {
-	float:right;
+	float:inline-end;
 }
 
 .float-left {
-	float: left;
+	float: inline-start;
 }
 
 .clear-left {
-	clear: left;
+	clear: inline-start;
 }
 
 .clear-right {
-	clear: right;
+	clear: inline-end;
 }
 
 .clear-both {
@@ -72,8 +72,8 @@
 .edit-flow-modules .edit-flow-module .edit-flow-module-actions {
 	position: absolute;
 	bottom: 15px;
-	left: 15px;
-	right: 15px;
+	inset-inline-start: 15px;
+	inset-inline-end: 15px;
 	display: flex;
 	justify-content: flex-end;
 	align-items: center;
@@ -85,7 +85,7 @@
 	color: #2271b1;
 	text-decoration: none;
 	font-size: 13px;
-	margin-right: auto;
+	margin-inline-end: auto;
 }
 
 .edit-flow-modules .edit-flow-module a.configure-edit-flow-module:hover {
@@ -103,7 +103,7 @@
 }
 
 .edit-flow-admin .inline-edit-row fieldset label span.input-text-wrap {
-	margin-left: 6em;
+	margin-inline-start: 6em;
 }
 
 .edit-flow-admin .explanation,
@@ -168,8 +168,8 @@ h3.nav-tab-wrapper {
 	margin: 0;
 	padding-top: 3px;
 	padding-bottom: 3px;
-	padding-left: 0;
-	padding-right: 0;
+	padding-inline-start: 0;
+	padding-inline-end: 0;
 }
 
 .form-error p {
